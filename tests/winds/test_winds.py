@@ -805,7 +805,7 @@ def main():
 
     parser.add_argument("--tolerance",
         type=float,
-        default=0.4,
+        default=0.25,
         help="Relative tolerance (default: 0.4)")
 
     parser.add_argument("--plot",

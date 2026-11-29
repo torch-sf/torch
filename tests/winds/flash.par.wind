@@ -500,8 +500,8 @@ min_wind_mass = 1.5912e34 # 8 solar masses # 1.3923e34 # 7 solar masses
 # This will be used to set the velocity which will lead to that
 # shock temperature in the hot wind.
 add_therm_e = .true.
+var_radius = .true. 
 mass_load  = .false.
-var_radius = .false. 
 wind_target_temp = 3e5
 
 # Perturb the wind velocity by a normal distribution?

@@ -1,11 +1,12 @@
 #!/bin/sh
 #SBATCH --job-name=wind_test
 #SBATCH --nodes=1
-#SBATCH --ntasks=83
-#SBATCH --ntasks-per-node=83
+#SBATCH --ntasks=63
+#SBATCH --ntasks-per-node=63
 #SBATCH --cpus-per-task=1
 #SBATCH --partition=genoa
 #SBATCH --time=48:00:00
+#SBATCH --exclusive
 
 SYSTEM="snellius"
 TORCH_ENV="/home/eanderson/code/2026/torch-sf/torch.env"
