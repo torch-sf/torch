@@ -235,6 +235,10 @@ def resync_grav_from_stars(state, grav):
     keys then read and write one PeTar particle and the other star is lost to
     Torch. Emptying the set, letting PeTar drop the particles, and re-adding
     them keeps its ids 1..N. The set object stays, so the channels stay valid.
+
+    The underlying PeTar issue has been reported with a suggested fix:
+    https://github.com/lwang-astro/PeTar/pull/84
+    This routine might become obsolete if that issue is resolved.
     """
     grav.particles.remove_particles(Particles(keys=grav.particles.key))
     grav.get_number_of_particles()  # PeTar applies pending removals here

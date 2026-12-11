@@ -897,7 +897,6 @@ def remove_merged_stars(remove, overwrite, state, hydro, grav, se):
             state.stars.synchronize_to(grav.particles)
             state.stars_to_grav.copy_attributes(["mass"])
             if state.user.get('with_petar', False) or len(grav.particles) != len(state.stars):
-                # See this issue: https://github.com/amusecode/amuse/issues/518
                 # Refill the code's own set: `grav.particles = Particles()` only
                 # rebound the name to a set in memory, and every star added after
                 # it never reached the N-body code.

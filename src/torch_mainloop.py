@@ -354,7 +354,6 @@ def evolve(state, hydro, grav, mult, se):
                 state.stars.synchronize_to(grav.particles)
                 state.stars_to_grav.copy_attributes(["mass"])
                 if len(grav.particles) != len(state.stars):
-                    # See this issue: https://github.com/amusecode/amuse/issues/518
                     # Refill the code's own set: `grav.particles = Particles()` only
                     # rebinds the name to a set in memory, and every star added after
                     # it never reaches the N-body code.
