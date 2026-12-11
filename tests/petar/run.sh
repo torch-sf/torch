@@ -1,45 +1,65 @@
-#!/bin/bash
-#SBATCH --job-name=nbody-tests
-#SBATCH --time=0-1:00:00
-#SBATCH --array=1-1%1
-#SBATCH --account=rrg-asills-ac
-#SBATCH --mail-user=cournoyc@mpa-garching.mpg.de
-#SBATCH --mail-type=ALL
-#SBATCH --output=nbody.out
-#SBATCH --error=nbody.err
+#!/bin/sh
+#SBATCH --job-name=petar_test
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=192
-#SBATCH --ntasks=192
+#SBATCH --ntasks=63
+#SBATCH --ntasks-per-node=63
 #SBATCH --cpus-per-task=1
-#SBATCH --partition=debug
+#SBATCH --partition=genoa
+#SBATCH --time=2:00:00
+#SBATCH --exclusive
 
-. /home/cournoyc/new-repo/torch.env
+SYSTEM="snellius"
+TORCH_ENV="/home/eanderson/code/2026/torch-sf/torch.env"
 
-# link files to avoid hdf5 errors                                                                                                                                                                                                   
+. "$TORCH_ENV"
+. "$TORCH_DIR/utils/mpi_setups.sh"
+
+#===============================================================================
+# Run the wind test
+#===============================================================================
+echo "System        : $SYSTEM"
+echo "Torch path    : $TORCH_DIR"
+echo "Job ID        : $SLURM_JOB_ID"
+echo "Job name      : $SLURM_JOB_NAME"
+echo "Nodes         : $SLURM_JOB_NODELIST"
+echo "MPI tasks     : $SLURM_NTASKS"
+echo "CPUs per task : $SLURM_CPUS_PER_TASK"
+echo "Started at    : $(date)"
+echo
+
+# Create run directory setup
+cd "$SLURM_SUBMIT_DIR"
+
 ln -sf ${TORCH_DIR}/cool.dat
 ln -sf ${TORCH_DIR}/src/flash/source/physics/materialProperties/Opacity/RadTrans/Semenov/opacity.inp
 ln -sf ${TORCH_DIR}/src/flash/source/physics/materialProperties/Opacity/RadTrans/Semenov/kP_h2001.dat
 ln -sf ${TORCH_DIR}/src/flash/source/physics/materialProperties/Opacity/RadTrans/Semenov/kR_h2001.dat
 
-export UCX_LOG_LEVEL=FATAL
-
-ulimit -s unlimited
-export OMP_STACKSIZE=128M
-export OMP_NUM_THREADS=1
-
 mkdir data_binary1au
 mkdir data_binary55au
 mkdir data_binary600au
+mkdir data_cluster
 
-# Create uniform n=0.1 cm^-3, T=100K ICs for N-body tests
+cp $TORCH_DIR/torch_user.py .
+
+# Make initial conditions file for petar test
 python $TORCH_DIR/utils/ic-generator/turb-uniform.py -rho 0.1 -temp=100 -o nbody_ic
 
 # Run test for binaries in regularization, direct N-body, and hybrid regimes of PeTar
-cp $TORCH_DIR/tests/nbody/flash.par.binary1au flash.par
-mpirun --mca orte_base_help_aggregate 0 -n 1 python $TORCH_DIR/tests/nbody/run_binary1au.py
-cp $TORCH_DIR/tests/nbody/flash.par.binary55au flash.par
-mpirun --mca orte_base_help_aggregate 0 -n 1 python $TORCH_DIR/tests/nbody/run_binary55au.py
-cp $TORCH_DIR/tests/nbody/flash.par.binary600au flash.par
-mpirun --mca orte_base_help_aggregate 0 -n 1 python $TORCH_DIR/tests/nbody/run_binary600au.py
+cp $TORCH_DIR/tests/petar/flash.par.binary1au flash.par
+$MPI_LAUNCHER $MPI_ARGS -n 1 python $TORCH_DIR/tests/petar/run_binary1au.py
 
-python $TORCH_DIR/tests/nbody/plot_nbody.py
+cp $TORCH_DIR/tests/petar/flash.par.binary55au flash.par
+$MPI_LAUNCHER $MPI_ARGS -n 1 python $TORCH_DIR/tests/petar/run_binary55au.py
+
+cp $TORCH_DIR/tests/petar/flash.par.binary600au flash.par
+$MPI_LAUNCHER $MPI_ARGS -n 1 python $TORCH_DIR/tests/petar/run_binary600au.py
+
+cp $TORCH_DIR/tests/petar/flash.par.cluster flash.par
+$MPI_LAUNCHER $MPI_ARGS -n 1 python $TORCH_DIR/tests/petar/run_cluster.py
+
+
+python $TORCH_DIR/tests/petar/plot_nbody.py
+
+echo
+echo "Finished at $(date)"

@@ -4,8 +4,8 @@
 # ==================================================================
 basenm          = "nbody_"
 log_file        = "nbody.log"
-run_comment     = "N-body test"
-output_directory= "./data"
+run_comment     = "N-body test with 1000 stars"
+output_directory= "./data_cluster"
 
 
 # ==============================

@@ -1,3 +1,5 @@
+import numpy as np
+
 from torch_user import *
 from functools import wraps
 
