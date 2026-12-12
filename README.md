@@ -108,6 +108,7 @@ The Torch code includes contributions by:
 * Simon Portegies Zwart
 * Steven Rieder
 * Alison Sills
+* Ulrich Steinwandel
 * Aaron Tran
 * Lourens Veen
 * Joshua Wall
