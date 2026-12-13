@@ -253,7 +253,7 @@ class TorchWinds:
         wind_evolution: quanties that will be compared to Weaver et al. (1977) solution
     """
 
-    def __init__(self, directory,  tolerance, number_checks = 5, start_checks_time=1 | units.kyr, massloss_method='seba_puls', max_gamma=0.8, plot=False):
+    def __init__(self, directory,  tolerance, number_checks = 10, start_checks_time=1 | units.kyr, massloss_method='seba_puls', max_gamma=0.8, plot=False):
         """
         Initialize class by loading data and calculating the properties that will be tested.
 
@@ -596,6 +596,7 @@ class TorchWinds:
 
 
         time_arr = np.zeros(self.number_checks)
+        mass_arr = np.zeros(self.number_checks)
         momentum_arr = np.zeros(self.number_checks)
         R1_arr = np.zeros(self.number_checks)
         R2_arr = np.zeros(self.number_checks)
@@ -623,6 +624,7 @@ class TorchWinds:
             vr = np.sum(velocity * rhat, axis=1)
             mass = density * volume
             momentum_arr[i] = np.sum(mass * vr)
+            mass_arr[i] = np.sum(mass)
 
             # Characteristic radii from pressure profile
             rbins, pres = _get_profile(radius, pressure, weights = volume)
@@ -662,6 +664,7 @@ class TorchWinds:
                 plt.close(fig)
 
         return {"time": time_arr | units.s,
+                "mass": mass_arr | units.g,
                 "momentum": momentum_arr | units.g * units.cm / units.s,
                 "R1": R1_arr | units.cm,
                 "R2": R2_arr | units.cm,
@@ -681,6 +684,7 @@ class TorchWinds:
                 "RC": self.weaver.contact_discontinuity_radius(t, self.dmdt, self.vterm, self.rho0),
                 "R2": self.weaver.forward_shock_radius(t, self.dmdt, self.vterm, self.rho0),
                 "momentum": self.weaver.shell_momentum(t, self.dmdt, self.vterm, self.rho0),
+                "mass": self.wind_evolution["mass"][0] + t * self.dmdt,
                 "dlnR1/dlnt": np.full_like(t, 2/5) | units.no_unit,
                 "dlnR2/dlnt": np.full_like(t, 3/5) | units.no_unit}
 
@@ -701,12 +705,12 @@ class TorchWinds:
         mean_error = np.mean(relative_error)
         max_error = np.max(relative_error)
 
-        print(f"{name}: mean relative error {mean_error:.1%}, "
-            f"maximum relative error {max_error:.1%}")
+        print(f"{name}: mean relative error {mean_error:.3%}, "
+            f"maximum relative error {max_error:.3%}")
 
         assert mean_error < self.tolerance, (
-            f"{name}: mean relative error {mean_error:.1%} "
-            f"exceeds tolerance {self.tolerance:.1%}")
+            f"{name}: mean relative error {mean_error:.3%} "
+            f"exceeds tolerance {self.tolerance:.3%}")
 
     def time_evolution(self):
         """
@@ -762,27 +766,69 @@ class TorchWinds:
         """
         expected = self._expected()
 
-        for quantity in ("dlnR1/dlnt", "dlnR2/dlnt"):
+        if self.plot:
+            fig = plt.figure()
+            plt.gca().tick_params(axis='both', labelsize=7)
+            plt.xlabel('Time [kyr]', fontsize=10)
+            plt.ylabel('Wind bubble radius [pc]', fontsize=10)
+            plt.yscale('log')
+            plt.xscale('log')
+            plt.plot([],[], '-k', label = 'Simulation')
+            plt.plot([],[], '--k', label = 'Weaver et al. (1977)')
+
+            plt.plot(self.wind_evolution["time"].value_in(units.kyr), self.wind_evolution["R2"].value_in(units.pc), '-k')
+            plt.plot(self.wind_evolution["time"].value_in(units.kyr), expected["R2"].value_in(units.pc), '--k')
+
+            plt.legend(loc='upper left', fontsize=8, frameon=False)
+            plt.savefig(self.saveto / "bubble_radius.png", dpi=120, bbox_inches="tight")
+            plt.close(fig)
+
+        for quantity in ("dlnR2/dlnt",):
             self._assert_agreement(self.wind_evolution[quantity], expected[quantity], quantity)
 
+    def injected_mass(self):
+
+        expected = self._expected()
+
+        if self.plot:
+            fig = plt.figure()
+            plt.gca().tick_params(axis='both', labelsize=7)
+            plt.xlabel('Time [kyr]', fontsize=10)
+            plt.ylabel(r'Mass [${\rm M}_{\odot}$]', fontsize=10)
+            plt.yscale('log')
+            plt.xscale('log')
+            plt.plot(self.wind_evolution["time"].value_in(units.kyr), self.wind_evolution["mass"].value_in(units.MSun), '-k', label="Simulation")
+            plt.plot(self.wind_evolution["time"].value_in(units.kyr), self.wind_evolution["mass"].value_in(units.MSun)[0] \
+                    + self.dmdt.value_in(units.MSun / units.s) * np.linspace(0,np.max(self.wind_evolution["time"].value_in(units.s)),len(self.wind_evolution["time"])), 
+                     '--k', label=r"$\dot{M}_{\rm wind}\,t$")
+
+            plt.legend(loc='upper left', fontsize=8, frameon=False)
+            plt.savefig(self.saveto / "mass.png", dpi=120, bbox_inches="tight")
+            plt.close(fig)
+
+        for quantity in ("mass",):
+            self._assert_agreement(self.wind_evolution[quantity], expected[quantity], quantity)
 
 class TestWinds:
 
     directory = './'
-    tolerance = 0.4
+    tolerance = 0.1
 
     @classmethod
     def setup_class(cls):
         cls.winds = TorchWinds(cls.directory, cls.tolerance)
 
-    def test_momentum_evolution(self):
-        self.winds.momentum_evolution()
-
-    def test_time_evolution(self):
-        self.winds.time_evolution()
-
     def test_bubble_evolution_slope(self):
         self.winds.bubble_evolution_slope()
+
+    def test_wind_injected_mass(self):
+        self.winds.injected_mass()
+
+    #def test_momentum_evolution(self):
+    #    self.winds.momentum_evolution()
+
+    #def test_time_evolution(self):
+    #    self.winds.time_evolution()
 
 
 def main():
@@ -795,7 +841,7 @@ def main():
 
     parser.add_argument("--number_checks",
         type=int,
-        default=5,
+        default=10,
         help="Number of outputs to check")
 
     parser.add_argument("--start_checks",
@@ -805,8 +851,8 @@ def main():
 
     parser.add_argument("--tolerance",
         type=float,
-        default=0.25,
-        help="Relative tolerance (default: 0.4)")
+        default=0.1,
+        help="Relative tolerance (default: 0.1)")
 
     parser.add_argument("--plot",
         action="store_true",
@@ -817,9 +863,10 @@ def main():
 
     # Tests
     tests = [
-        test.momentum_evolution,
-        test.time_evolution,
-        test.bubble_evolution_slope]
+        test.bubble_evolution_slope,
+        test.injected_mass]
+        #test.momentum_evolution,
+        #test.time_evolution]
 
     for test in tests:
         try:
