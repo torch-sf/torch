@@ -45,7 +45,7 @@ cp $TORCH_DIR/torch_user.py .
 # Make initial conditions file for petar test
 python $TORCH_DIR/utils/ic-generator/turb-uniform.py -rho 0.1 -temp=100 -o nbody_ic
 
-# Run test for binaries in regularization, direct N-body, and hybrid regimes of PeTar
+# Run simulation for binaries in regularization, direct N-body, and hybrid regimes of PeTar
 cp $TORCH_DIR/tests/petar/flash.par.binary1au flash.par
 $MPI_LAUNCHER $MPI_ARGS -n 1 python $TORCH_DIR/tests/petar/run_binary1au.py
 
@@ -55,11 +55,12 @@ $MPI_LAUNCHER $MPI_ARGS -n 1 python $TORCH_DIR/tests/petar/run_binary55au.py
 cp $TORCH_DIR/tests/petar/flash.par.binary600au flash.par
 $MPI_LAUNCHER $MPI_ARGS -n 1 python $TORCH_DIR/tests/petar/run_binary600au.py
 
+# Run simulation for 1000 body star cluster
 cp $TORCH_DIR/tests/petar/flash.par.cluster flash.par
 $MPI_LAUNCHER $MPI_ARGS -n 1 python $TORCH_DIR/tests/petar/run_cluster.py
 
-
-python $TORCH_DIR/tests/petar/plot_nbody.py
+# Run tests, including plot generation 
+python $TORCH_DIR/tests/petar/test_petar.py ./ --plot 
 
 echo
 echo "Finished at $(date)"
