@@ -88,6 +88,25 @@ from voramr.voramr_mainloop import (
 )
 from voramr.voramr_stdout import vprint
 
+# ============================================================================
+# Function to set PeTar parameters based on a user-defined r_out
+
+def set_petar_parameters(r_out):
+    """
+    Set parameters for the PeTar N-body code via the AMUSE interface.
+    r_in and r_bin are set directly from r_out while dt_soft is set from r_out based
+    on the freefall-based switching criterion from Wang+2026. The number of steps per
+    orbital period is set from that used with the default combination of r_out = 1e-3 pc
+    and dt_soft = 1 yr. 
+    """
+
+    def _scale_dt_soft(r_out):
+        dt = (r_out**3 / (1e-3 | units.pc)**3)**(1./2) | units.yr
+        return dt
+
+    r_bin = r_out / 12.5
+    dt_soft = _scale_dt_soft(r_out)
+    return r_bin, dt_soft
 
 # ============================================================================
 # Multiples boilerplate - required as of Oct 2019, see AMUSE book.
@@ -138,9 +157,8 @@ def initialize_workers():
                      redirect_stdout_file='petar_worker.out',
                      redirect_stderr_file='petar_worker.err')
         grav.parameters.epsilon_squared = USER['epsilon']**2.0
-        grav.parameters.r_bin = USER['r_bin']
         grav.parameters.r_out = USER['r_out']
-        grav.parameters.dt_soft = USER['dt_soft']
+        grav.parameters.r_bin, grav.parameters.dt_soft = set_petar_parameters(USER['r_out'])
     else:
         grav = Hermite(convert, number_of_workers=USER['num_grav_workers'], redirection='none')
         grav.parameters.end_time_accuracy_factor = 0.0  # end exactly at requested time
@@ -220,7 +238,7 @@ def evolve(state, hydro, grav, mult, se):
     # set initial hydro dt to a power of 2 so PeTar can sync times
     if USER['with_petar']:
         # Get dt_soft from torch_user.py
-        dt_petar = USER['dt_soft']
+        dt_petar = grav.parameters.dt_soft
         dt_nbody = dt_petar * pow(2., np.floor(np.log2(dt/dt_petar)))
         if num_stars > 0:
             dt = dt_nbody
