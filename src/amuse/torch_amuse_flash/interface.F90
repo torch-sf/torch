@@ -5238,7 +5238,7 @@ if (type_count .ge. 1) then
     ! If found, set particle attribute accordingly.
 
     if (j .ne. -1) then
-        particles_pointer(NPEP_PART_PROP, QSindex(j)) = nion(i)
+        particles_pointer(NPEP_PART_PROP, QSindex(j)) = npep(i)
         !print*, "Set a local particle attrib on proc ", dr_globalMe
     else ! If not found (j=-1), the particle is not on this proc. Skip.
         j = oldj
@@ -5274,7 +5274,7 @@ if (nparts .eq. localnpf) then
 
   do i=1, localnpf
 
-    particles_global(NPEP_PART_PROP, QSindex(i)) = nion(i)
+    particles_global(NPEP_PART_PROP, QSindex(i)) = npep(i)
 
   end do
 
@@ -5298,7 +5298,7 @@ else
 !        print*, "tags and submitted mass", tags(j), mass(j), myProc
 
         !particles_global(ipm, QSindex(i)) = mass(j)
-        particles_global(NPEP_PART_PROP, i) = nion(j)
+        particles_global(NPEP_PART_PROP, i) = npep(j)
 !        print*, particles_global(ipm, i)
 
        end if
@@ -5373,7 +5373,7 @@ if (type_count .ge. 1) then
     ! If found, set particle attribute accordingly.
 
         if (j .ne. -1) then
-            particles_pointer(EPEP_PART_PROP, QSindex(j)) = eion(i)
+            particles_pointer(EPEP_PART_PROP, QSindex(j)) = epep(i)
         !print*, "Set a local particle attrib on proc ", dr_globalMe
         else ! If not found (j=-1), the particle is not on this proc. Skip.
             j = oldj
@@ -5409,7 +5409,7 @@ if (nparts .eq. localnpf) then
 
   do i=1, localnpf
 
-    particles_global(EPEP_PART_PROP, QSindex(i)) = eion(i)
+    particles_global(EPEP_PART_PROP, QSindex(i)) = epep(i)
 
   end do
 
@@ -5433,7 +5433,7 @@ else
 !        print*, "tags and submitted mass", tags(j), mass(j), myProc
 
         !particles_global(ipm, QSindex(i)) = mass(j)
-        particles_global(EPEP_PART_PROP, i) = eion(j)
+        particles_global(EPEP_PART_PROP, i) = epep(j)
 !        print*, particles_global(ipm, i)
 
        end if
@@ -5507,7 +5507,7 @@ if (type_count .ge. 1) then
     ! If found, set particle attribute accordingly.
 
         if (j .ne. -1) then
-            particles_pointer(SPEP_PART_PROP, QSindex(j)) = sigh(i)
+            particles_pointer(SPEP_PART_PROP, QSindex(j)) = sigd(i)
         !print*, "Set a local particle attrib on proc ", dr_globalMe
         else ! If not found (j=-1), the particle is not on this proc. Skip.
             j = oldj
@@ -5543,7 +5543,7 @@ if (nparts .eq. localnpf) then
 
   do i=1, localnpf
 
-    particles_global(SPEP_PART_PROP, QSindex(i)) = sigh(i)
+    particles_global(SPEP_PART_PROP, QSindex(i)) = sigd(i)
 
   end do
 
@@ -5567,7 +5567,7 @@ else
 !        print*, "tags and submitted mass", tags(j), mass(j), myProc
 
         !particles_global(ipm, QSindex(i)) = mass(j)
-        particles_global(SPEP_PART_PROP, i) = sigh(j)
+        particles_global(SPEP_PART_PROP, i) = sigd(j)
 !        print*, particles_global(ipm, i)
 
        end if
