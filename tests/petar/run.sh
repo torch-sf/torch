@@ -1,15 +1,29 @@
 #!/bin/sh
+### Snellius setup (default) ###
 #SBATCH --job-name=petar_test
 #SBATCH --nodes=1
 #SBATCH --ntasks=63
 #SBATCH --ntasks-per-node=63
 #SBATCH --cpus-per-task=1
 #SBATCH --partition=genoa
-#SBATCH --time=2:00:00
+#SBATCH --time=4:00:00
 #SBATCH --exclusive
 
+### Trilium setup ###
+##SBATCH --job-name=petar_test
+##SBATCH --time=0-1:00:00
+##SBATCH --array=1-1%1
+##SBATCH --account=rrg-asills-ac
+##SBATCH --output=nbody.out
+##SBATCH --error=nbody.err
+##SBATCH --nodes=1
+##SBATCH --ntasks-per-node=192
+##SBATCH --ntasks=192
+##SBATCH --cpus-per-task=1
+##SBATCH --partition=debug
+
 SYSTEM="snellius"
-TORCH_ENV="/home/eanderson/code/2026/torch-sf/torch.env"
+TORCH_ENV="/path/to/torch.env"
 
 . "$TORCH_ENV"
 . "$TORCH_DIR/utils/mpi_setups.sh"

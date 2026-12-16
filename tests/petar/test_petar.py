@@ -10,10 +10,6 @@ from amuse.units import units
 from amuse.io import read_set_from_file
 from amuse.ext.orbital_elements import get_orbital_elements_from_binary
 
-import yt
-# Avoid unnecessary yt output
-yt.set_log_level(50)
-
 
 class KeplerOrbit:
     """
@@ -410,28 +406,13 @@ class TorchCluster(TorchNbody):
     
     def plot_trajectories(self, 
             xlim = [-9.9, 9.9],
-            ylim = [-9.9, 9.9],
-            extent = [-10, 10, -10, 10],
-            vmin = -2.0,
-            vmax = 1.0):
+            ylim = [-9.9, 9.9]) 
         """
         Creates plot of trajectories.
 
         Arguments
             xlim, ylim: axis limits in pc
-            extent: simulation domain in pc
-            vmin, vmax: axis limits for background gas density Msun/pc**2
         """
-
-        def _get_frame(ds, quantity, unit, width=(1.0, "unitary"), res=[256, 256]):
-            """ Helper function to create slice plot. """
-            pr = ds.proj(("gas", "density"), 'z')
-            frb = pr.to_frb(width, res)
-            if unit == 'None':
-                return np.array(frb[quantity])
-            else:
-                return np.array(frb[quantity].to(unit))
-
         fig = plt.figure(figsize=(4.2, 3.6))
         plt.xlabel('x [pc]', fontsize=11)
         plt.ylabel('y [pc]', fontsize=11)
@@ -440,11 +421,6 @@ class TorchCluster(TorchNbody):
         plt.gca().set_aspect('equal')
         plt.gca().label_outer()
 
-        flash_file = sorted(self.datadir.glob("*_hdf5_plt_cnt_*"))[-1]
-        ds = yt.load(flash_file)
-        dens = _get_frame(ds, 'density', 'Msun/pc**2')
-        im = plt.imshow(np.log10(dens), cmap='viridis', extent=extent, origin='lower')
-        
         trajectories = {}
         for sfile in self.star_files:
             
@@ -470,13 +446,9 @@ class TorchCluster(TorchNbody):
         plt.text(0.04, 0.96, "N-body test", transform=plt.gca().transAxes, 
                  va='top', ha='left', fontsize=7.5,
                  color='black', fontweight='bold')
-        plt.text(0.95, 0.95, f"{ds.current_time.in_units('kyr').value:.2f} kyr", 
+        plt.text(0.95, 0.95, f"{self.time.value_in(units.kyr)[-1]:.2f} kyr", 
                  transform=plt.gca().transAxes, 
                  va='top', ha='right', 
-                 fontsize=9)
-        plt.text(0.95, 0.05, r"$\Delta x=$" + f"{ds.index.get_smallest_dx().to("pc").value:.2f} pc", 
-                 transform=plt.gca().transAxes, 
-                 va='bottom', ha='right', 
                  fontsize=9)
         plt.savefig(self.saveto / f'cluster_trajectories.png', dpi=240, bbox_inches="tight")
         plt.close(fig)
@@ -529,8 +501,8 @@ if __name__ == "__main__":
 
     parser.add_argument("--tolerance",
         type=float,
-        default=0.25,
-        help="Relative tolerance (default: 0.4)")
+        default=0.01,
+        help="Relative tolerance (default: 0.01)")
 
     parser.add_argument("--plot",
         action="store_true",
@@ -541,7 +513,7 @@ if __name__ == "__main__":
     binary55au = TorchBinary(args.directory/'data_binary55au', args.tolerance, number_checks=args.number_checks, start_checks_time=args.start_checks | units.kyr, plot=args.plot)
     binary600au = TorchBinary(args.directory/'data_binary600au', args.tolerance, number_checks=args.number_checks, start_checks_time=args.start_checks | units.kyr, plot=args.plot)
     cluster = TorchCluster(args.directory/'data_cluster', args.tolerance, number_checks=args.number_checks, start_checks_time=args.start_checks | units.kyr, plot=args.plot)
-    labels = ['Slow-down algorithmic regularization', 'Direct N-body', 'Changeover region N-body/tree', '1000 body cluster']
+    labels = ['Slow-down algorithmic regularization', 'Direct N-body', 'Changeover region N-body/tree', '100 body cluster']
     filenames = ['binary1au.png', 'binary55au.png', 'binary600au.png', None]
 
     # Tests

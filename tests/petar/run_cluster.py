@@ -21,7 +21,7 @@ def user_initial_conditions(state, hydro):
     # Test for a cluster
 
     convert = nbody.nbody_to_si(1.0|units.yr, 1.0|units.MSun)
-    stars = new_plummer_model(1000, convert_nbody=convert)
+    stars = new_plummer_model(100, convert_nbody=convert)
     stars.mass = 1.0 | units.MSun
 
     # Size of plummer sphere from converter
@@ -65,9 +65,6 @@ def user_parameter_decorator(func):
         p['remove_merged'] = False
 
         p['with_petar'] = True
-        p['r_bin'] = 50. | units.au
-        p['r_out'] = 0.003 | units.pc #Change with below 
-        p['dt_soft'] = 4. | units.yr
 
         return p
     return wrapper
