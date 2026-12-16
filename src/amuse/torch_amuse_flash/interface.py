@@ -808,6 +808,26 @@ class FlashInterface(CodeInterface, HydrodynamicsInterface):
         return function
 
     @legacy_function
+    def get_particle_nion():
+        function = LegacyFunctionSpecification()
+        function.must_handle_array = True
+        function.addParameter('tags', dtype='d', direction=function.IN)
+        function.addParameter('nion', dtype='d', direction=function.OUT)
+        function.addParameter('nparts',dtype='i',direction=function.LENGTH)
+        function.result_type = 'i'
+        return function
+
+    @legacy_function
+    def get_particle_eion():
+        function = LegacyFunctionSpecification()
+        function.must_handle_array = True
+        function.addParameter('tags', dtype='d', direction=function.IN)
+        function.addParameter('eion', dtype='d', direction=function.OUT)
+        function.addParameter('nparts',dtype='i',direction=function.LENGTH)
+        function.result_type = 'i'
+        return function
+
+    @legacy_function
     def set_particle_sigh():
         function = LegacyFunctionSpecification()
         function.must_handle_array = True
@@ -822,7 +842,7 @@ class FlashInterface(CodeInterface, HydrodynamicsInterface):
         function = LegacyFunctionSpecification()
         function.must_handle_array = True
         function.addParameter('tags', dtype='d', direction=function.IN)
-        function.addParameter('nion', dtype='d', direction=function.IN)
+        function.addParameter('npep', dtype='d', direction=function.IN)
         function.addParameter('nparts',dtype='i',direction=function.LENGTH)
         function.result_type = 'i'
         return function
@@ -832,7 +852,7 @@ class FlashInterface(CodeInterface, HydrodynamicsInterface):
         function = LegacyFunctionSpecification()
         function.must_handle_array = True
         function.addParameter('tags', dtype='d', direction=function.IN)
-        function.addParameter('eion', dtype='d', direction=function.IN)
+        function.addParameter('epep', dtype='d', direction=function.IN)
         function.addParameter('nparts',dtype='i',direction=function.LENGTH)
         function.result_type = 'i'
         return function
@@ -842,7 +862,7 @@ class FlashInterface(CodeInterface, HydrodynamicsInterface):
         function = LegacyFunctionSpecification()
         function.must_handle_array = True
         function.addParameter('tags', dtype='d', direction=function.IN)
-        function.addParameter('sigh', dtype='d', direction=function.IN)
+        function.addParameter('sigd', dtype='d', direction=function.IN)
         function.addParameter('nparts',dtype='i',direction=function.LENGTH)
         function.result_type = 'i'
         return function
@@ -873,26 +893,6 @@ class FlashInterface(CodeInterface, HydrodynamicsInterface):
         function.must_handle_array = True
         function.addParameter('tags', dtype='d', direction=function.IN)
         function.addParameter('cs', dtype='d', direction=function.OUT)
-        function.addParameter('nparts',dtype='i',direction=function.LENGTH)
-        function.result_type = 'i'
-        return function
-
-    @legacy_function
-    def get_particle_nion():
-        function = LegacyFunctionSpecification()
-        function.must_handle_array = True
-        function.addParameter('tags', dtype='d', direction=function.IN)
-        function.addParameter('nion', dtype='d', direction=function.OUT)
-        function.addParameter('nparts',dtype='i',direction=function.LENGTH)
-        function.result_type = 'i'
-        return function
-
-    @legacy_function
-    def get_particle_eion():
-        function = LegacyFunctionSpecification()
-        function.must_handle_array = True
-        function.addParameter('tags', dtype='d', direction=function.IN)
-        function.addParameter('eion', dtype='d', direction=function.OUT)
         function.addParameter('nparts',dtype='i',direction=function.LENGTH)
         function.result_type = 'i'
         return function
