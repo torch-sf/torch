@@ -476,7 +476,7 @@ def make_stars_from_sinks(state, hydro, sink_rad=None, binaries=False):
                 # which causes non-convergence in vettam. 
                 if state.user['with_lyc'] or state.user['with_pe_heat']: 
                     star.sigd     = np.ones(nnew)*state.user['sigd'] | units.cm*units.cm
-                    star.sigh     = np.ones(nnew)*3.6e-18 | units.cm*units.cm
+                    star.sigh     = np.ones(nnew)*state.user['sigh'] | units.cm*units.cm
                     hydro.set_particle_sigh(star_tag, star.sigh)
                     hydro.set_particle_sigd(star_tag, star.sigd)
                 else:
