@@ -272,14 +272,14 @@ def binary_evolution(time, dt, se_restart_time, state, hydro, se,
                             eion[i] = _tmp[0]
                             nion[i] = _tmp[1]
                             # Set the source-dependent cross-section only if not using VETTAM
-                            if state.user['sigh'] == 0:
+                            if not state.user['with_vettam']:
                                 sigh[i] = _tmp[2]
                             else:
                                 sigh[i] = state.user['sigh'] | units.cm**2
                             _tmp = compute_eion_nion_sigh(t.mass, t.temperature, t.radius)
                             eion[k] = _tmp[0]
                             nion[k] = _tmp[1]
-                            if state.user['sigh'] == 0:
+                            if not state.user['with_vettam']:
                                 sigh[k] = _tmp[2]
                             else:
                                 sigh[k] = state.user['sigh'] | units.cm**2
@@ -334,14 +334,14 @@ def binary_evolution(time, dt, se_restart_time, state, hydro, se,
                             eion[i] = _tmp[0]
                             nion[i] = _tmp[1]
                             # Set the source-dependent cross-section only if not using VETTAM
-                            if state.user['sigh'] == 0:
+                            if not state.user['with_vettam']:
                                 sigh[i] = _tmp[2]
                             else:
                                 sigh[i] = state.user['sigh'] | units.cm**2
                             _tmp = compute_eion_nion_sigh(t.mass, t.temperature, t.radius)
                             eion[k] = _tmp[0]
                             nion[k] = _tmp[1]
-                            if state.user['sigh'] == 0:
+                            if not state.user['with_vettam']:
                                 sigh[k] = _tmp[2]
                             else:
                                 sigh[k] = state.user['sigh'] | units.cm**2
@@ -366,7 +366,7 @@ def binary_evolution(time, dt, se_restart_time, state, hydro, se,
                         eion[i] = _tmp[0]
                         nion[i] = _tmp[1]
                         # Set the source-dependent cross-section only if not using VETTAM
-                        if state.user['sigh'] == 0:
+                        if not state.user['with_vettam']:
                             sigh[i] = _tmp[2]
                         else:
                             sigh[i] = state.user['sigh'] | units.cm**2
@@ -542,7 +542,7 @@ def stellar_evolution(time, dt, se_restart_time, state, hydro, se,
                 eion[i] = _tmp[0]
                 nion[i] = _tmp[1]
                 # Set the source-dependent cross-section only if not using VETTAM
-                if state.user['sigh'] == 0:
+                if not state.user['with_vettam']:
                     sigh[i] = _tmp[2]
                 else:
                     sigh[i] = state.user['sigh'] | units.cm**2
