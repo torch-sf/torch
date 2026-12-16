@@ -824,6 +824,11 @@ class TestWinds:
     def test_wind_injected_mass(self):
         self.winds.injected_mass()
 
+    # These two test don't give particularly satisfying results. We will leave them
+    # out until we have the time to investigate and address them properly. Right now,
+    # winds in Torch are generating bubbles that are ~25% larger and inject ~20% more 
+    # momentum that the Weaver solution (assuming the parameters used in this test).
+
     #def test_momentum_evolution(self):
     #    self.winds.momentum_evolution()
 
