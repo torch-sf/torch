@@ -15,7 +15,9 @@ Torch, followed by more details on the different stellar dynamics regimes within
 [2]: https://scixplorer.org/abs/2020ascl.soft02001W/abstract
 [3]: https://scixplorer.org/abs/2016PASJ...68...54I/abstract
 
-## Default PeTar parameters and behaviour in Torch
+## PeTar usage in Torch
+
+### Default PeTar parameters
 By default, the changeover radius `r_out` is set to
 ```
 p['r_out'] = 0.001 | units.pc
@@ -35,3 +37,15 @@ r_bin = r_out / 12.5
 The factor of 12.5 between `r_bin` and `r_out` is the default PeTar ratio. 
 
 [4]: https://scixplorer.org/abs/2026ApJ...998..233W/abstract
+
+### Torch timesteps
+
+## PeTar algorithms
+
+### Slow-down algorithmic regularization
+
+### Hermite integrator
+
+### Changeover region
+
+### P^3T method
