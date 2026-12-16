@@ -3476,6 +3476,388 @@ end if
 get_particle_sigh=0
 END FUNCTION
 
+FUNCTION get_particle_npep(tags,npep,nparts)
+! Get the number of ionizing photons from the particle by tag.
+  integer :: nparts, MyPe
+  integer :: get_particle_npep, i, j, p, oldj, ierr
+  double precision, dimension(nparts) :: npep, tags
+  integer :: type_begin, type_end, type_count
+  integer*8, dimension(:), allocatable :: QSindex, id_sorted
+
+#ifdef bisect
+
+call get_particle_type_bounds(part_type, type_begin, type_end, type_count)
+
+if (type_count .ge. 1) then
+
+! Sort by particle tag. Note that input array should also be
+! ordered by tag number then.
+
+    allocate(QSindex(type_count))
+    allocate(id_sorted(type_count))
+
+    do p = type_begin, type_end
+       id_sorted(p) = int(particles_pointer(iptag,p),8)
+    end do
+
+    if (type_count .eq. 1) then
+        QSindex = 1
+    else
+        call NewQsort_IN(id_sorted, QSindex)
+    endif
+
+    ! Initial lower bound is 1.
+    j = 1
+
+    do i=1, nparts
+
+        oldj = j
+        j = bisect_search(tags(i), j, type_count, type_count, real(id_sorted,8))
+
+        ! If found, set particle attribute accordingly.
+
+        if (j .ne. -1) then
+            npep(i) = particles_pointer(NPEP_PART_PROP, QSindex(j))
+
+        else ! If not found (j=-1), the particle is not on this proc. Skip.
+            j = oldj
+            npep(i) = 0.0
+        end if
+
+    end do
+
+    deallocate(QSindex)
+    deallocate(id_sorted)
+
+else
+
+    npep = 0.0
+
+endif
+
+call MPI_AllReduce(MPI_IN_PLACE, npep, nparts, MPI_DOUBLE_PRECISION, &
+                   MPI_SUM, dr_globalcomm, ierr)
+
+#else
+
+call Driver_getMype(GLOBAL_COMM, MyPe)
+call pt_sinkGatherGlobal()
+
+! I only need one proc to do this.
+
+if (MyPe .eq. 0) then
+
+! Sort by particle tag. Note that input positions should also be
+! ordered by tag number then.
+
+  allocate(QSindex(localnpf))
+  allocate(id_sorted(localnpf))
+
+  do p = 1, localnpf
+     id_sorted(p) = int(particles_global(iptag,p),8)
+  end do
+
+  call NewQsort_IN(id_sorted, QSindex)
+
+
+  ! Are we updating every particle in the simulation?
+
+  if (nparts .eq. localnpf) then
+
+  ! Yes, then lets do them all at once.
+
+    do i=1, localnpf
+
+      npep(i) = particles_global(NPEP_PART_PROP, QSindex(i))
+
+    end do
+
+  else
+
+  ! If not doing them all, have to do it by tag number.
+
+    do j=1, nparts
+
+      do i=1, localnpf
+
+        if (particles_global(iptag,i) .eq. tags(j)) then
+!        if (id_sorted(QSindex(i)) .eq. int(tags(j))) then
+
+          npep(j) = particles_global(NPEP_PART_PROP, i)
+!          mass(j) = particles_global(ipm, QSindex(i))
+
+        end if
+
+      end do
+
+    end do
+
+  end if
+
+  deallocate(QSindex)
+  deallocate(id_sorted)
+
+end if
+#endif
+get_particle_npep=0
+END FUNCTION
+
+FUNCTION get_particle_epep(tags,epep,nparts)
+! Get the energy of ionizing photons OVER 13.6 eV
+! (how much actually heats the gas) from the particle by tag.
+  integer :: nparts, MyPe
+  integer :: get_particle_epep, i, j, p, oldj, ierr
+  double precision, dimension(nparts) :: epep, tags
+  integer :: type_begin, type_end, type_count
+  integer*8, dimension(:), allocatable :: QSindex, id_sorted
+
+#ifdef bisect
+
+call get_particle_type_bounds(part_type, type_begin, type_end, type_count)
+
+if (type_count .ge. 1) then
+
+! Sort by particle tag. Note that input array should also be
+! ordered by tag number then.
+
+    allocate(QSindex(type_count))
+    allocate(id_sorted(type_count))
+
+    do p = type_begin, type_end
+       id_sorted(p) = int(particles_pointer(iptag,p),8)
+    end do
+
+    if (type_count .eq. 1) then
+        QSindex = 1
+    else
+        call NewQsort_IN(id_sorted, QSindex)
+    endif
+
+    ! Initial lower bound is 1.
+    j = 1
+
+    do i=1, nparts
+
+        oldj = j
+        j = bisect_search(tags(i), j, type_count, type_count, real(id_sorted,8))
+
+        ! If found, set particle attribute accordingly.
+
+        if (j .ne. -1) then
+            epep(i) = particles_pointer(EPEP_PART_PROP, QSindex(j))
+
+        else ! If not found (j=-1), the particle is not on this proc. Skip.
+            j = oldj
+            epep(i) = 0.0
+        end if
+
+    end do
+
+    deallocate(QSindex)
+    deallocate(id_sorted)
+
+else
+
+    epep = 0.0
+
+endif
+
+call MPI_AllReduce(MPI_IN_PLACE, epep, nparts, MPI_DOUBLE_PRECISION, &
+                   MPI_SUM, dr_globalcomm, ierr)
+
+#else
+
+call Driver_getMype(GLOBAL_COMM, MyPe)
+call pt_sinkGatherGlobal()
+
+! I only need one proc to do this.
+
+if (MyPe .eq. 0) then
+
+! Sort by particle tag. Note that input positions should also be
+! ordered by tag number then.
+
+  allocate(QSindex(localnpf))
+  allocate(id_sorted(localnpf))
+
+  do p = 1, localnpf
+     id_sorted(p) = int(particles_global(iptag,p),8)
+  end do
+
+  call NewQsort_IN(id_sorted, QSindex)
+
+
+  ! Are we updating every particle in the simulation?
+
+  if (nparts .eq. localnpf) then
+
+  ! Yes, then lets do them all at once.
+
+    do i=1, localnpf
+
+      epep(i) = particles_global(EPEP_PART_PROP, QSindex(i))
+
+    end do
+
+  else
+
+  ! If not doing them all, have to do it by tag number.
+
+    do j=1, nparts
+
+      do i=1, localnpf
+
+        if (particles_global(iptag,i) .eq. tags(j)) then
+!        if (id_sorted(QSindex(i)) .eq. int(tags(j))) then
+
+          epep(j) = particles_global(EPEP_PART_PROP, i)
+!          mass(j) = particles_global(ipm, QSindex(i))
+
+        end if
+
+      end do
+
+    end do
+
+  end if
+
+  deallocate(QSindex)
+  deallocate(id_sorted)
+
+end if
+#endif
+get_particle_epep=0
+END FUNCTION
+
+FUNCTION get_particle_sigd(tags,sigd,nparts)
+! Get the Lyman cross section of ionizing photons from the particle by tag.
+  integer :: nparts, MyPe
+  integer :: get_particle_sigd, i, j, p, oldj, ierr
+  double precision, dimension(nparts) :: sigd, tags
+  integer :: type_begin, type_end, type_count
+  integer*8, dimension(:), allocatable :: QSindex, id_sorted
+
+#ifdef bisect
+
+call get_particle_type_bounds(part_type, type_begin, type_end, type_count)
+
+if (type_count .ge. 1) then
+
+! Sort by particle tag. Note that input array should also be
+! ordered by tag number then.
+
+    allocate(QSindex(type_count))
+    allocate(id_sorted(type_count))
+
+    do p = type_begin, type_end
+       id_sorted(p) = int(particles_pointer(iptag,p),8)
+    end do
+
+    if (type_count .eq. 1) then
+        QSindex = 1
+    else
+        call NewQsort_IN(id_sorted, QSindex)
+    endif
+
+    ! Initial lower bound is 1.
+    j = 1
+
+    do i=1, nparts
+
+        oldj = j
+        j = bisect_search(tags(i), j, type_count, type_count, real(id_sorted,8))
+
+        ! If found, set particle attribute accordingly.
+
+        if (j .ne. -1) then
+            sigd(i) = particles_pointer(SPEP_PART_PROP, QSindex(j))
+            !print*, "Set a local particle attrib on proc ", dr_globalMe
+        else ! If not found (j=-1), the particle is not on this proc. Skip.
+            j = oldj
+            sigd(i) = 0.0
+        end if
+
+    end do
+
+    deallocate(QSindex)
+    deallocate(id_sorted)
+
+else
+
+    sigd = 0.0
+
+endif
+
+call MPI_AllReduce(MPI_IN_PLACE, sigd, nparts, MPI_DOUBLE_PRECISION, &
+                   MPI_SUM, dr_globalcomm, ierr)
+
+#else
+
+
+call Driver_getMype(GLOBAL_COMM, MyPe)
+call pt_sinkGatherGlobal()
+
+! I only need one proc to do this.
+
+if (MyPe .eq. 0) then
+
+! Sort by particle tag. Note that input positions should also be
+! ordered by tag number then.
+
+  allocate(QSindex(localnpf))
+  allocate(id_sorted(localnpf))
+
+  do p = 1, localnpf
+     id_sorted(p) = int(particles_global(iptag,p),8)
+  end do
+
+  call NewQsort_IN(id_sorted, QSindex)
+
+
+  ! Are we updating every particle in the simulation?
+
+  if (nparts .eq. localnpf) then
+
+  ! Yes, then lets do them all at once.
+
+    do i=1, localnpf
+
+      sigd(i) = particles_global(SPEP_PART_PROP, QSindex(i))
+
+    end do
+
+  else
+
+  ! If not doing them all, have to do it by tag number.
+
+    do j=1, nparts
+
+      do i=1, localnpf
+
+        if (particles_global(iptag,i) .eq. tags(j)) then
+!        if (id_sorted(QSindex(i)) .eq. int(tags(j))) then
+
+          sigd(j) = particles_global(SPEP_PART_PROP, i)
+!          mass(j) = particles_global(ipm, QSindex(i))
+
+        end if
+
+      end do
+
+    end do
+
+  end if
+
+  deallocate(QSindex)
+  deallocate(id_sorted)
+
+end if
+
+#endif
+
+get_particle_sigd=0
+END FUNCTION
+
 FUNCTION get_particle_rel_mass(tags,rel_mass,nparts)
 ! Get the SeBa relative mass from the particle by tag.
   integer :: nparts, MyPe
