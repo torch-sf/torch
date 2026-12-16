@@ -97,7 +97,7 @@ def set_petar_parameters(r_out):
     r_in and r_bin are set directly from r_out while dt_soft is set from r_out based
     on the freefall-based switching criterion from Wang+2026. The number of steps per
     orbital period is set from that used with the default combination of r_out = 1e-3 pc
-    and dt_soft = 1 yr. 
+    and dt_soft = 1 yr. The factor 12.5 in the r_bin reflects the default value set internally in PeTar.
     """
 
     def _scale_dt_soft(r_out):
