@@ -101,7 +101,7 @@ def set_petar_parameters(r_out):
     """
 
     def _scale_dt_soft(r_out):
-        dt = (r_out**3 / (1e-3 | units.pc)**3)**(1./2) | units.yr
+        dt = (r_out**3 / (1e-3 | units.pc)**3)**(1./2) * (1.0 | units.yr)
         return dt
 
     r_bin = r_out / 12.5
