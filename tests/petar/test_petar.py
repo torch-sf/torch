@@ -406,7 +406,7 @@ class TorchCluster(TorchNbody):
     
     def plot_trajectories(self, 
             xlim = [-9.9, 9.9],
-            ylim = [-9.9, 9.9]) 
+            ylim = [-9.9, 9.9]): 
         """
         Creates plot of trajectories.
 
