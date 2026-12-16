@@ -766,7 +766,7 @@ def main():
     parser.add_argument("--tolerance",
         type=float,
         default=0.1,
-        help="Relative tolerance (default: 0.4)")
+        help="Relative tolerance (default: 0.1)")
 
     parser.add_argument("--number_checks",
         type=float,
