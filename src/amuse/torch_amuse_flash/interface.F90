@@ -5196,10 +5196,10 @@ set_particle_sigh=0
 END FUNCTION
 
 
-FUNCTION set_particle_npep(tags, nion, nparts)
+FUNCTION set_particle_npep(tags, npep, nparts)
 ! Set the particle's number of photoelectric photons by tag number.
   integer :: nparts
-  double precision :: nion(nparts), tags(nparts)
+  double precision :: npep(nparts), tags(nparts)
   integer :: set_particle_npep, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
@@ -5330,11 +5330,11 @@ set_particle_npep=0
 
 END FUNCTION
 
-FUNCTION set_particle_epep(tags, eion, nparts)
+FUNCTION set_particle_epep(tags, epep, nparts)
 ! Set the particle's average energy of photoelectric photons from 5.6-13.6 eV
 ! (the energy heating the gas) by tag number.
   integer :: nparts
-  double precision :: eion(nparts), tags(nparts)
+  double precision :: epep(nparts), tags(nparts)
   integer :: set_particle_epep, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
@@ -5465,10 +5465,10 @@ set_particle_epep=0
 
 END FUNCTION
 
-FUNCTION set_particle_sigd(tags, sigh, nparts)
+FUNCTION set_particle_sigd(tags, sigd, nparts)
 ! Set the particle's Lyman cross section for dust for photoelectric photons by tag number.
   integer :: nparts
-  double precision :: sigh(nparts), tags(nparts)
+  double precision :: sigd(nparts), tags(nparts)
   integer :: set_particle_sigd, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
