@@ -19,7 +19,6 @@ from amuse.units import units, constants
 from amuse.datamodel import Particles
 from amuse.ext.orbital_elements import *
 
-from amuse.src.amuse.support import state
 from ionizingflux import ionizing_photon_flux
 from torch_sf import resync_grav_from_stars
 from torch_stdout import tprint
@@ -273,14 +272,14 @@ def binary_evolution(time, dt, se_restart_time, state, hydro, se,
                             eion[i] = _tmp[0]
                             nion[i] = _tmp[1]
                             # Set the source-dependent cross-section only if not using VETTAM
-                            if state.user['with_vettam']:
+                            if state.user['with_vettam_sigh']:
                                 sigh[i] = state.user['sigh'] | units.cm**2
                             else:
                                 sigh[i] = _tmp[2]
                             _tmp = compute_eion_nion_sigh(t.mass, t.temperature, t.radius)
                             eion[k] = _tmp[0]
                             nion[k] = _tmp[1]
-                            if state.user['with_vettam']:
+                            if state.user['with_vettam_sigh']:
                                 sigh[k] = state.user['sigh'] | units.cm**2
                             else:
                                 sigh[k] = _tmp[2]
@@ -335,14 +334,14 @@ def binary_evolution(time, dt, se_restart_time, state, hydro, se,
                             eion[i] = _tmp[0]
                             nion[i] = _tmp[1]
                             # Set the source-dependent cross-section only if not using VETTAM
-                            if state.user['with_vettam']:
+                            if state.user['with_vettam_sigh']:
                                 sigh[i] = state.user['sigh'] | units.cm**2
                             else:
                                 sigh[i] = _tmp[2]
                             _tmp = compute_eion_nion_sigh(t.mass, t.temperature, t.radius)
                             eion[k] = _tmp[0]
                             nion[k] = _tmp[1]
-                            if state.user['with_vettam']:
+                            if state.user['with_vettam_sigh']:
                                 sigh[k] = state.user['sigh'] | units.cm**2
                             else:
                                 sigh[k] = _tmp[2]
@@ -367,7 +366,7 @@ def binary_evolution(time, dt, se_restart_time, state, hydro, se,
                         eion[i] = _tmp[0]
                         nion[i] = _tmp[1]
                         # Set the source-dependent cross-section only if not using VETTAM
-                        if state.user['with_vettam']:
+                        if state.user['with_vettam_sigh']:
                             sigh[i] = state.user['sigh'] | units.cm**2
                         else:
                             sigh[i] = _tmp[2]
@@ -543,7 +542,7 @@ def stellar_evolution(time, dt, se_restart_time, state, hydro, se,
                 eion[i] = _tmp[0]
                 nion[i] = _tmp[1]
                 # Set the source-dependent cross-section only if not using VETTAM
-                if state.user['with_vettam']:
+                if state.user['with_vettam_sigh']:
                     sigh[i] = state.user['sigh'] | units.cm**2
                 else:
                     sigh[i] = _tmp[2]
