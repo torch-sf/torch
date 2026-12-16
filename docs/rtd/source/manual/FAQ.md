@@ -7,10 +7,12 @@
 It might be possible to use the output functionality in Driver_abortFlash. Pass .true. 
 to the optional parameter withOutput, and FLASH will attempt to write an output before 
 aborting. Note that this functionality is not available everywhere in FLASH. For example, 
-Driver_abortFlash must be called by every FLASH MPI rank. If you test this, please 
-report back on whether it works.
+FLASH cannot create an output file before the grid has finished initializing. In addition,
+Driver_abortFlash must be called by every FLASH MPI rank in order to create an output
+file, which is not the case for every call to Driver_abortFlash. If you test this functionality, please 
+report back on whether it works so that we can better characterize this behavior.
 
-### Why is my simulation stalling when one of the workers encounters a problem?
+### Why is my simulation stalling instead of exiting (for example, when one of the workers encounters a problem)?
 
 There is a known issue in Torch where the AMUSE communicator gets stuck waiting
 indefinitely when one of the workers crashes. This is documented in PR #207, and the 
@@ -21,7 +23,8 @@ torch_user.py to limit how long your simulation is allowed to stall.
 ### Why is my simulation failing with abort messages related to exceeding pt_maxPerProc?
 
 There is legacy code that uses pt_maxPerProc to refer to the total particle and ray 
-count in FLASH. Your issue is likely related to these counts exceeding this limit. The 
+count in FLASH instead of just the particle count per processor. Your issue is 
+likely related to your total particle and ray count exceeding this limit. The 
 intention is for pt_maxPerProc to refer only to the particle count per processor, but 
 there might still be places that have not been updated. Your simulation can likely 
 continue if pt_maxPerProc is increased, but please report the problem as an issue on our 
@@ -31,7 +34,8 @@ GitHub repository.
 
 The Torch interface enforces dr_shortenLastStepBeforeTMax=.true. because the hydro and 
 gravity workers are otherwise highly prone to going out of sync during the last timestep. 
-The AMUSE interface.py must be edited locally to allow 
+Therefore setting this parameter to .false. in flash.par will not have an effect on the 
+value used during runtime. Instead, the AMUSE interface.py must be edited locally to allow 
 dr_shortenLastStepBeforeTMax=.false., but this can cause issues during the last timestep 
 and is therefore not recommended.
 
