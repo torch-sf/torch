@@ -306,8 +306,9 @@ TORCH_DIR=/path/to/torch
 . /path/to/torch_project/torch-venv/bin/activate export PYTHONPATH=$PYTHONPATH:$TORCH_DIR/src
 ```
 
-With Torch installed into FLASH, we can now go to the FLASH directory and
-configure it. The default radiation solver in Torch is VETTAM and it relies on a
+With Torch installed into FLASH, we can work on configuring FLASH.
+First, you should decide which radiation solver you will use. The default radiation solver 
+in Torch is VETTAM, although Torch also works with FERVENT. VETTAM relies on a
 specific version of the code `petsc` (3.19.X) to solve differential equations. If you
 want to use VETTAM, make sure that you have `petsc` installed and add
 
@@ -320,9 +321,9 @@ to your `torch.env`. Remember to update `PETSC_DIR` to point to the location whe
 `petsc` is installed. Installing `petsc` can be complicated so we have a
 guide for that [here](./Installation.md). If you want to use our other radiation
 solver FERVENT, you don't need to install `petsc` but remember to replace
-`+vettam` to `+rayPE` in the next step.
+`+vettam` with `+rayPE` in the setup step, which is described next.
 
-Now we can collect the FLASH source code. Go to the FLASH directory and use the `setup`
+Now we can setup the FLASH source code. Go to the FLASH directory and use the `setup`
 command, like so:
 ```
 cd $FLASH_DIR
@@ -352,7 +353,7 @@ give it a try!
 
 ## Running the turbsph test
 You are now ready to run a Torch simulation! We have an example in `run.sh` that will
-simulate a $10^4\,{\rm M}_{\odot}$, $7\,{\rm pc}$ radius gas sphere in
+simulate a $10^4\,{\rm M}_{\odot}$, $7\,{\rm pc}$ radius gas sphere in a
 $\pm 10\,{\rm pc}$ cubic domain with outflow boundary conditions. In about a
 free-fall time ($\approx 2\,{\rm Myr}$), the cloud will collapse under its own 
 gravity, create a sink particle, and begin forming stars.
