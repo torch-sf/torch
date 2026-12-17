@@ -11,6 +11,11 @@ the user. To accurately integrate the stars' orbits, the PeTar timestep `dt_soft
 in conjunction with `r_out`. The sections below describe the default set of PeTar parameters in
 Torch, followed by more details on the different stellar dynamics regimes within the code.
 
+```{note}
+PeTar also switches between algorithms based on two other parameters, `r_bin` and `r_in`. Those
+parameters are however calculated directly from `r_out`.
+```
+
 [1]: https://scixplorer.org/abs/2020MNRAS.497..536W/abstract
 [2]: https://scixplorer.org/abs/2020ascl.soft02001W/abstract
 [3]: https://scixplorer.org/abs/2016PASJ...68...54I/abstract
