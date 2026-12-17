@@ -2,14 +2,14 @@
 
 (Stellar_Feedback_Stellar_atmospheres)=
 ## Stellar atmospheres
+```{warning}
+The Stellar atmospheres section is still under construction.
+```
 Torch uses two radiation bands: (1) a far-ultraviolet band with photon energies 
 between 5.6 and 13.6 eV and (2) an ionizing band with photon energies above 13.6 eV.
 For each band, the stellar evolution routine in `torch_se.py` calculates a photon
 count and an average photon energy for each feedback star. 
 
-```{warning}
-This section of the documentation is under construction.
-```
 
 ### FUV band
 The photon count and average photon energy in the FUV are calculated assuming

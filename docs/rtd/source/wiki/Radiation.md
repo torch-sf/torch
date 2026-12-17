@@ -1,31 +1,35 @@
 # Radiation
 
-Torch includes a treatment of radiation from individual massive stars. The default radiation
-solver used in Torch is [VETTAM][1]. Two radiation bands (for far-ultraviolet and ionizing
-radiation) are implemented in Torch. A discussion of how the number of photons and their average
-energy are calculated for each band can be found [here](Stellar_Feedback_Stellar_atmospheres).
+Torch includes a treatment of radiation from individual massive stars. There are two radiation
+solvers, a ray-tracing scheme [Fervent][2] and Variable Eddington Tensor closure scheme
+[VETTAM][1] (default). Both use two radiation bands (far-ultraviolet and ionizing
+radiation). How the number of photons and their average energy are calculated for each
+band is described [here](Stellar_Feedback_Stellar_atmospheres).
 
 ```{note}
 Although VETTAM is now the default radiation solver as of `torch-v2.3`, it has not yet been used
 in published work. Please note that all Torch papers published until the end of 2026 used the
-radiation solver [Fervent][2]. Although we recommend that all new simulations use VETTAM, we also
-provide below information relevant for post-processing simulations that were run with Fervent.
+radiation solver [Fervent][2]. Both methods are supported, and VETTAM is suggested as
+default because it can significantly speed up simulationis, although at a loss of accuracy.
 ```
 [1]: https://scixplorer.org/abs/2022MNRAS.512..401M/abstract
 [2]: https://scixplorer.org/abs/2015MNRAS.454..380B/abstract
 
 ## VETTAM
 VETTAM uses a variable Eddington tensor method to calculate the radiation field at each location
-on the FLASH grid with a 2nd-moment closure. It is generally faster than Fervent (or other ray-tracing 
-algorithms) while being more accurate than methods relying on the 1st-moment closure. Its performance
-depends on the number of FLASH cells.
+on the FLASH grid with a 2nd-moment closure. It is generally faster than more accurate
+ray-tracing methos (e.g., Fervent) while being more accurate than methods relying on the
+1st-moment closure. The performance of VETTAM is significantly less sensitive to number of
+sources compared to ray-tracing methods; however, its performance depends on the number of 
+gas cells.
 
 ### Running VETTAM
 
-The default parameters for VETTAM can be found in ```flash.par.turbsph_standard```. 
-The file ```opacity.inp``` needs to be linked to your run directory for VETTAM to work.  
-Below is a table of the relevant vettam parameters that are useful to know and change, 
-and some helpful notes about their uses.
+The default parameters for VETTAM can be found in ```flash.par.turbsph_standard```.
+The files ```opacity.inp```, ```kP_h2001.dat```, and ```kR_h2001.dat``` needs to be linked
+to your run directory for VETTAM to work (this is handled automatically is using the provided
+run.sh). Below is a table of the relevant vettam parameters that are useful to know and modify
+to suite different simulations, including notes about their uses.
 
 | Parameter        | Notes              |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,9 +49,11 @@ and some helpful notes about their uses.
 | `dusttoGasRatio`                                                                       | This sets the dust to gas ratio is units of the solar value.                                                                                                                                                                                                                                                                                                                      |
 | `ion_sigmaH`                                                                           | This sets the cross section of H atoms to EUV Photons.                                                                                                                                                                                                                                                                                                                            |
 | `xl_rad_bc`<br>`xr_rad_bc`<br>`yl_rad_bc`<br>`yr_rad_bc`<br>`zl_rad_bc`<br>`zr_rad_bc` | This sets the radiation boundary conditions. The default value of 6 is Marshak boundary conditions. This must stay at 6 to prevent convergence issues in the FUV band.                                                                                                                                                                                                            |
+
 ### How is radiation treated in each band?
-Torch uses VETTAM's FUV and Lyman-continuum bands to handle radiation in the 5.6$--$13.6 eV
-and > 13.6 eV ranges. VETTAM uses one cross-section per band and per physical process. 
+
+VETTAM's FUV and Lyman-continuum bands handles radiation in the 5.6$--$13.6 eV
+and > 13.6 eV ranges. VETTAM uses one cross-section per band and per physical process.
 In practice, it means that VETTAM uses a fixed dust opacity for each band, and a fixed
 cross-section for ionization in the Lyman continuum band. Each source emits its radiation
 in each band at one specific photon energy. The source to photon properties mapping is described
@@ -61,15 +67,16 @@ initial mass function or an otherwise different stellar population.
 ```
 
 ## Fervent
-VETTAM is a ray-tracing algorithm which casts rays from each source at each timestep.
-It is generally slower than VETTAM, as its performance scales with the number of sources. 
-The default parameters for Fervent can be found in ```flash.par.fervent```. 
+
+Fervent is a ray-tracing algorithm which casts rays from each source at each timestep.
+Its performance scales with the number of sources and can become prohibitively slow for
+simulations with many stars. The default parameters for Fervent can be found in ```flash.par.fervent```.
 
 ```{warning}
 The walltime per timestep increases very strongly with the number of sources, and can vary
 a lot timestep-to-timestep. Simulations with a large number of sources have sometimes spent
-several hours in a radiation step. For new Torch runs, we recommend using VETTAM, until the
-run has both very high resolution and a low number of radiation sources.
+several hours in a radiation step. For new Torch runs, we recommend using VETTAM, unless the
+run has large numbers of cell but a low number of radiation sources.
 ```
 
 ### How is radiation treated in each band?
