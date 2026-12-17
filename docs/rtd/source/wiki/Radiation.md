@@ -46,14 +46,14 @@ and some helpful notes about their uses.
 | `ion_sigmaH`                                                                           | This sets the cross section of H atoms to EUV Photons.                                                                                                                                                                                                                                                                                                                            |
 | `xl_rad_bc`<br>`xr_rad_bc`<br>`yl_rad_bc`<br>`yr_rad_bc`<br>`zl_rad_bc`<br>`zr_rad_bc` | This sets the radiation boundary conditions. The default value of 6 is Marshak boundary conditions. This must stay at 6 to prevent convergence issues in the FUV band.                                                                                                                                                                                                            |
 ### How is radiation treated in each band?
-Torch uses VETTAM's FUV and Lyman-continuum bands to handle radiation in the 5.6--13.6 eV
+Torch uses VETTAM's FUV and Lyman-continuum bands to handle radiation in the 5.6$--$13.6 eV
 and > 13.6 eV ranges. VETTAM uses one cross-section per band and per physical process. 
 In practice, it means that VETTAM uses a fixed dust opacity for each band, and a fixed
 cross-section for ionization in the Lyman continuum band. Each source emits its radiation
 in each band at one specific photon energy. The source to photon properties mapping is described
 in the [stellar feedback](Stellar_Feedback_Stellar_atmospheres) section of the documentation.
 
-```{warning}
+```{note}
 The default cross-sections for dust and neutral hydrogen that are provided in
 `flash.par.turbsph_standard` are derived from the spectrum of a fully sampled stellar
 population in Starburst99. They should be updated if running with a different
@@ -61,5 +61,18 @@ initial mass function or an otherwise different stellar population.
 ```
 
 ## Fervent
+VETTAM is a ray-tracing algorithm which casts rays from each source at each timestep.
+It is generally slower than VETTAM, as its performance scales with the number of sources. 
+The default parameters for Fervent can be found in ```flash.par.fervent```. 
 
+```{warning}
+The walltime per timestep increases very strongly with the number of sources, and can vary
+a lot timestep-to-timestep. Simulations with a large number of sources have sometimes spent
+several hours in a radiation step. For new Torch runs, we recommend using VETTAM, until the
+run has both very high resolution and a low number of radiation sources.
+```
 
+### How is radiation treated in each band?
+Fervent uses one dust cross-section for both bands used in Torch. For ionization, it uses
+an energy dependent cross-section. The source to photon properties mapping is described
+in the [stellar feedback](Stellar_Feedback_Stellar_atmospheres) section of the documentation.
