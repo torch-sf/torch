@@ -273,25 +273,25 @@ def binary_evolution(time, dt, se_restart_time, state, hydro, se,
                             nion[i] = _tmp[1]
                             # Set the source-dependent cross-section only if not using VETTAM
                             if state.user['with_vettam_sigh']:
-                                sigh[i] = state.user['sigh'] | units.cm**2
+                                sigh[i] = state.user['sigh']
                             else:
                                 sigh[i] = _tmp[2]
                             _tmp = compute_eion_nion_sigh(t.mass, t.temperature, t.radius)
                             eion[k] = _tmp[0]
                             nion[k] = _tmp[1]
                             if state.user['with_vettam_sigh']:
-                                sigh[k] = state.user['sigh'] | units.cm**2
+                                sigh[k] = state.user['sigh']
                             else:
                                 sigh[k] = _tmp[2]
                         if with_pe_heat:
                             _tmp = compute_epe_npe(s.temperature, s.radius)
                             epe[i] = _tmp[0]
                             npe[i] = _tmp[1]
-                            sigpe[i] = state.user['sigd'] | units.cm**2
+                            sigpe[i] = state.user['sigd']
                             _tmp = compute_epe_npe(t.temperature, t.radius)
                             epe[k] = _tmp[0]
                             npe[k] = _tmp[1]
-                            sigpe[k] = state.user['sigd'] | units.cm**2
+                            sigpe[k] = state.user['sigd']
                         # Do not set wind properties for stars that have lost mass due to CE
 
                         # Update position and velocity
@@ -335,25 +335,25 @@ def binary_evolution(time, dt, se_restart_time, state, hydro, se,
                             nion[i] = _tmp[1]
                             # Set the source-dependent cross-section only if not using VETTAM
                             if state.user['with_vettam_sigh']:
-                                sigh[i] = state.user['sigh'] | units.cm**2
+                                sigh[i] = state.user['sigh']
                             else:
                                 sigh[i] = _tmp[2]
                             _tmp = compute_eion_nion_sigh(t.mass, t.temperature, t.radius)
                             eion[k] = _tmp[0]
                             nion[k] = _tmp[1]
                             if state.user['with_vettam_sigh']:
-                                sigh[k] = state.user['sigh'] | units.cm**2
+                                sigh[k] = state.user['sigh']
                             else:
                                 sigh[k] = _tmp[2]
                         if with_pe_heat:
                             _tmp = compute_epe_npe(s.temperature, s.radius)
                             epe[i] = _tmp[0]
                             npe[i] = _tmp[1]
-                            sigpe[i] = state.user['sigd'] | units.cm**2
+                            sigpe[i] = state.user['sigd']
                             _tmp = compute_epe_npe(t.temperature, t.radius)
                             epe[k] = _tmp[0]
                             npe[k] = _tmp[1]
-                            sigpe[k] = state.user['sigd'] | units.cm**2
+                            sigpe[k] = state.user['sigd']
                     
                         # Set star to evolved after feedback
                         evolved_stars.add_particle(s)
@@ -367,14 +367,14 @@ def binary_evolution(time, dt, se_restart_time, state, hydro, se,
                         nion[i] = _tmp[1]
                         # Set the source-dependent cross-section only if not using VETTAM
                         if state.user['with_vettam_sigh']:
-                            sigh[i] = state.user['sigh'] | units.cm**2
+                            sigh[i] = state.user['sigh']
                         else:
                             sigh[i] = _tmp[2]
                     if with_pe_heat:
                         _tmp = compute_epe_npe(s.temperature, s.radius)
                         epe[i] = _tmp[0]
                         npe[i] = _tmp[1]
-                        sigpe[i] = state.user['sigd'] | units.cm**2
+                        sigpe[i] = state.user['sigd']
                     if with_winds:
                         _tmp = compute_dmdt_vterm(old_mass[i], s.temperature, s.radius, s.mass, s.luminosity, dt,
                                                   massloss_method=massloss_method, max_gamma=state.user['max_gamma'])
@@ -543,7 +543,7 @@ def stellar_evolution(time, dt, se_restart_time, state, hydro, se,
                 nion[i] = _tmp[1]
                 # Set the source-dependent cross-section only if not using VETTAM
                 if state.user['with_vettam_sigh']:
-                    sigh[i] = state.user['sigh'] | units.cm**2
+                    sigh[i] = state.user['sigh']
                 else:
                     sigh[i] = _tmp[2]
                     
@@ -551,7 +551,7 @@ def stellar_evolution(time, dt, se_restart_time, state, hydro, se,
                 _tmp = compute_epe_npe(s.temperature, s.radius)
                 epe[i] = _tmp[0]
                 npe[i] = _tmp[1]
-                sigpe[i] = state.user['sigd'] | units.cm**2
+                sigpe[i] = state.user['sigd']
             if with_winds:
                 _tmp = compute_dmdt_vterm(old_mass[i], s.temperature, s.radius, s.mass, s.luminosity, dt,
                                           massloss_method=massloss_method, max_gamma=state.user['max_gamma'])
