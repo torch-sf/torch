@@ -63,7 +63,7 @@ Torch timesteps for the default `dt_soft` are shown in Figure {numref}`fig-petar
 Global Torch simulation timestep as a function of FLASH timestep, for the ph4 and PeTar N-body
 solvers.
 ```
-
+<!---
 ## PeTar algorithms
 
 ### Slow-down algorithmic regularization
@@ -73,3 +73,4 @@ solvers.
 ### Changeover region
 
 ### P^3T method
+-->
