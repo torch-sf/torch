@@ -1,5 +1,6 @@
 # Stellar Feedback
 
+(Stellar_Feedback_Stellar_atmospheres)=
 ## Stellar atmospheres
 Torch uses two radiation bands: (1) a far-ultraviolet band with photon energies 
 between 5.6 and 13.6 eV and (2) an ionizing band with photon energies above 13.6 eV.
