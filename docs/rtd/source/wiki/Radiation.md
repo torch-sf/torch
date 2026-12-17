@@ -16,11 +16,16 @@ provide below information relevant for post-processing simulations that were run
 
 ## VETTAM
 VETTAM uses a variable Eddington tensor method to calculate the radiation field at each location
-on the FLASH grid. 
+on the FLASH grid with a 2nd-moment closure. It is generally faster than Fervent (or other ray-tracing 
+algorithms) while being more accurate than methods relying on the 1st-moment closure. Its performance
+depends on the number of FLASH cells.
 
 ### Running VETTAM
 
-The default parameters for VETTAM can be found in ```flash.par.turbsph_standard```. The file ```opacity.inp``` needs to be linked to your run directory for VETTAM to work.  Below is a table of the relevant vettam parameters that are useful to know and change, and some helpful notes about their uses.
+The default parameters for VETTAM can be found in ```flash.par.turbsph_standard```. 
+The file ```opacity.inp``` needs to be linked to your run directory for VETTAM to work.  
+Below is a table of the relevant vettam parameters that are useful to know and change, 
+and some helpful notes about their uses.
 
 | Parameter        | Notes              |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -40,7 +45,20 @@ The default parameters for VETTAM can be found in ```flash.par.turbsph_standard`
 | `dusttoGasRatio`                                                                       | This sets the dust to gas ratio is units of the solar value.                                                                                                                                                                                                                                                                                                                      |
 | `ion_sigmaH`                                                                           | This sets the cross section of H atoms to EUV Photons.                                                                                                                                                                                                                                                                                                                            |
 | `xl_rad_bc`<br>`xr_rad_bc`<br>`yl_rad_bc`<br>`yr_rad_bc`<br>`zl_rad_bc`<br>`zr_rad_bc` | This sets the radiation boundary conditions. The default value of 6 is Marshak boundary conditions. This must stay at 6 to prevent convergence issues in the FUV band.                                                                                                                                                                                                            |
+### How is radiation treated in each band?
+Torch uses VETTAM's FUV and Lyman-continuum bands to handle radiation in the 5.6--13.6 eV
+and > 13.6 eV ranges. VETTAM uses one cross-section per band and per physical process. 
+In practice, it means that VETTAM uses a fixed dust opacity for each band, and a fixed
+cross-section for ionization in the Lyman continuum band. Each source emits its radiation
+in each band at one specific photon energy. The source to photon properties mapping is described
+in the [stellar feedback](Stellar_Feedback_Stellar_atmospheres) section of the documentation.
 
+```{warning}
+The default cross-sections for dust and neutral hydrogen that are provided in
+`flash.par.turbsph_standard` are derived from the spectrum of a fully sampled stellar
+population in Starburst99. They should be updated if running with a different
+initial mass function or an otherwise different stellar population.
+```
 
 ## Fervent
 
