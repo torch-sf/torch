@@ -36,9 +36,33 @@ r_bin = r_out / 12.5
 ```
 The factor of 12.5 between `r_bin` and `r_out` is the default PeTar ratio. 
 
+```{note}
+In most situations, lowering the value of `r_out` (and therefore using a shorter PeTar timestep)
+will result in better performance for PeTar. If the gravity update takes longer than the hydro
+in your runs, you may considerer lowering `r_out` mid-run to improve performance. Although `r_out`
+should not be changed frequently, changing it once or a twice when gravity becomes prohibitively
+expensive is appropriate -- this is a numerical choice that should not affect the accuracy of the
+results if both `r_out` and `dt_soft` are changed together, as is the default in Torch.
+```
+
 [4]: https://scixplorer.org/abs/2026ApJ...998..233W/abstract
 
 ### Torch timesteps
+The global Torch timestep is set by a combination of the PeTar and FLASH timesteps. The PeTar 
+timestep must be a positive power of 2 of `dt_soft`. As the default `dt_soft`
+is 1 year, this means that the PeTar timestep can be $2^n$ years, where $n \geq 0$. The Torch
+timestep is therefore set to the maximum PeTar timestep allowed for the FLASH timestep. For
+example, for a FLASH timestep of 21.5 years, for the default `dt_soft`, the corresponding PeTar
+timestep would be 16 years; the global Torch timestep would then also be set to 16 years.
+Torch timesteps for the default `dt_soft` are shown in Figure {numref}`fig-petar-dt`. 
+
+```{figure} ./images/petar_dttorch_dtflash.png
+:name: fig-petar-dt
+:width: 50%
+:align: center
+Global Torch simulation timestep as a function of FLASH timestep, for the ph4 and PeTar N-body
+solvers.
+```
 
 ## PeTar algorithms
 
