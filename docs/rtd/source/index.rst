@@ -38,6 +38,7 @@ happens on the `develop`_ branch.
    :caption: Wiki
    
    wiki/Torch.md
+   wiki/Stellar_Dynamics.md
    wiki/Stellar_Feedback.md
    wiki/Radiation.md
    wiki/VorAMR.md

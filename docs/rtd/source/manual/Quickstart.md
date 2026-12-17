@@ -306,12 +306,28 @@ TORCH_DIR=/path/to/torch
 . /path/to/torch_project/torch-venv/bin/activate export PYTHONPATH=$PYTHONPATH:$TORCH_DIR/src
 ```
 
-With Torch installed into FLASH, we can now go to the FLASH directory and
-configure it:
+With Torch installed into FLASH, we can work on configuring FLASH.
+First, you should decide which radiation solver you will use. The default radiation solver 
+in Torch is VETTAM, although Torch also works with FERVENT. VETTAM relies on a
+specific version of the code `petsc` (3.19.X) to solve differential equations. If you
+want to use VETTAM, make sure that you have `petsc` installed and add
 
 ```
+export PETSC_DIR=/path/to/petsc-3.19.X
+export PETSC_ARCH=arch-linux-c-debug
+export LD_LIBRARY_PATH=$PETSC_ARCH/lib:$LD_LIBRARY_PATH
+```
+to your `torch.env`. Remember to update `PETSC_DIR` to point to the location where
+`petsc` is installed. Installing `petsc` can be complicated so we have a
+guide for that [here](./Installation.md). If you want to use our other radiation
+solver FERVENT, you don't need to install `petsc` but remember to replace
+`+vettam` with `+rayPE` in the setup step, which is described next.
+
+Now we can setup the FLASH source code. Go to the FLASH directory and use the `setup`
+command, like so:
+```
 cd $FLASH_DIR
-./setup Cube -auto -3d +amuseUSM +amuseMG +rayPE +HandCnew +amuseSinksAndStars +amuseWind +enerinj +supportPPMupwind +pm4dev -maxblocks=100 +cube16 --site=torch_auto
+./setup Cube -auto -3d +amuseUSM +amuseMG +vettam +HandCnew +amuseSinksAndStars +amuseWind +enerinj +supportPPMupwind +pm4dev -maxblocks=100 +cube16 --site=torch_auto
 ```
 
 The final piece of the puzzle are Torch’s AMUSE FLASH bindings. These make it
@@ -336,9 +352,9 @@ give it a try!
 
 
 ## Running the turbsph test
-You are now ready to run a Torch simulation! We will simulate a 
-$3 \times 10^3\,{\rm M}_{\odot}$, $5\,{\rm pc}$ radius gas sphere in 
-$\pm 7\,{\rm pc}$ cubic domain with outflow boundary conditions. In about a 
+You are now ready to run a Torch simulation! We have an example in `run.sh` that will
+simulate a $10^4\,{\rm M}_{\odot}$, $7\,{\rm pc}$ radius gas sphere in a
+$\pm 10\,{\rm pc}$ cubic domain with outflow boundary conditions. In about a
 free-fall time ($\approx 2\,{\rm Myr}$), the cloud will collapse under its own 
 gravity, create a sink particle, and begin forming stars.
 
