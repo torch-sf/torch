@@ -45,6 +45,23 @@ expensive is appropriate -- this is a numerical choice that should not affect th
 results if both `r_out` and `dt_soft` are changed together, as is the default in Torch.
 ```
 
+The default values of `r_out` and `dt_soft` are shown in Figure {numref}`fig-petar-params`, along
+with the relation between `dt_soft` and `r_out` for different switching criteria. The black lines 
+denote the parameters caculated from the freefall-based switching criterion, for which it is 
+recommended to use $n_s \geq 64$. The grey lines are calculated from the velocity dispersion-based 
+switching criterion, which is the one used in PeTar when the parameters are not set manually. 
+[Wang et al. 2026][4] demonstrate that choosing parameters from the freefall-based switching 
+criterion is more accurate for systems with substructure or high binary fractions. 
+
+```{figure} ./images/petar_dtsoft_rout.png
+:name: fig-petar-params
+:width: 50%
+:align: center
+Recommended `dt_soft` as a function of `r_out` for different switching criteria. The Torch default
+is shown as the magenta star. Changing `r_out` will change `dt_soft` by moving it along a line
+parallel to the black lines shown in the plot. 
+```
+
 [4]: https://scixplorer.org/abs/2026ApJ...998..233W/abstract
 
 ### Torch timesteps
