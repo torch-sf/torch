@@ -141,7 +141,15 @@ def user_parameters():
     p['with_be'] = False  # do binary evolution?
     p['with_lyc'] = True  # ionizing radiation, via ray-tracing from stars
     p['with_pe_heat'] = True  # photoelectric heating from stellar radiation (ray-traced); this is SEPARATE from background diffuse photoelectric heating
-    p['sigd'] = flashp['sigDust'] # Cross section of dust per hydrogen nulcei
+    p['with_vettam_sigh'] = True # use VETTAM ionization cross section, set in flash.par
+    if p['with_vettam_sigh']:
+        try:
+            p['sigh'] = flashp['ion_sigmaH'] | units.cm**2 # cross-section of H atoms to EUV Photons
+        except KeyError:
+            p['sigh'] = 3.1e-18 | units.cm**2 # default VETTAM ionization cross-section
+    else:
+        p['sigh'] = 6.3e-18 | units.cm**2 # maximum ionization cross-section in Fervent
+    p['sigd'] = flashp['sigDust'] | units.cm**2 # Cross section of dust per hydrogen nulcei
     p['with_sn'] = True  # allow stars to deposit SNe at end of life
     p['with_winds'] = True  # allow stars to deposit hot winds. NOTE: if winds are off and the radiation pressure on, timesteps won't be limited enough for velocities from radiation pressure and may cause unphysically high velocities
     p['massloss_method'] = 'seba_puls' # use SeBa mass loss rates and velocities from Kudritzki and Puls 2000, ARA&A.

@@ -1,8 +1,34 @@
 # Stellar Feedback
 
+(Stellar_Feedback_Stellar_atmospheres)=
+## Stellar atmospheres
+```{warning}
+The Stellar atmospheres section is still under construction.
+```
+Torch uses two radiation bands: (1) a far-ultraviolet band with photon energies 
+between 5.6 and 13.6 eV and (2) an ionizing band with photon energies above 13.6 eV.
+For each band, the stellar evolution routine in `torch_se.py` calculates a photon
+count and an average photon energy for each feedback star. 
+
+
+### FUV band
+The photon count and average photon energy in the FUV are calculated assuming
+blackbody radiation from the stars. The surface temperatures and radii, used to
+calculate the flux, are obtained from the `SeBa` stellar evolution calculations.
+
+### Ionizing band
+The ionizing photon count and average ionizing photon energy are taken from the
+TLUSTY grid for O-stars ([Lanz \& Hubeny 2003][1]), for stars that fall within the
+temperature and surface gravity limits on the grid. For stars beyond those limits,
+the ionizing photon count and average ionizing photon energy are calculated assuming
+blackbody radiation from the stars. The surface temperatures and radii, used to
+calculate the fluxes, are obtained from the `SeBa` stellar evolution calculations.
+
+[1]: https://scixplorer.org/abs/2003ApJS..146..417L/abstract
+
 ## Stellar winds
 
-As described in detail in [Wall et al. (2020)][1], Torch incorporates stellar
+As described in detail in [Wall et al. (2020)][2], Torch incorporates stellar
 winds by updating the mass, velocity and internal energy in an injection region
 around each star driving a wind. The update is performed based on the mechanical
 luminosity of the star
@@ -28,18 +54,18 @@ by the `SeBa` stellar evolution code (from a mass loss prescription in the code)
 The velocities are set directly in `torch_se.py` for every method. 
 
 The `'leit'` option calculates mass loss rates and velocities based on 
-[Leitherer et. al. 1992][2]. The `'puls'` option calculates them from 
-[Kudritzki & Puls 2000][3] and [Vink et al. 2000][4]. For the `'seba'` option, 
-the velocities are set in `torch_se.py` using [Leitherer et. al. 1992][2], and 
+[Leitherer et. al. 1992][3]. The `'puls'` option calculates them from 
+[Kudritzki & Puls 2000][4] and [Vink et al. 2000][5]. For the `'seba'` option, 
+the velocities are set in `torch_se.py` using [Leitherer et. al. 1992][3], and 
 the mass loss rates are set by the `SeBa` stellar evolution code, which is based 
-on [Vink et al. 2000][4] with a pre-factor of 1/3 to match modern mass loss
+on [Vink et al. 2000][5] with a pre-factor of 1/3 to match modern mass loss
 rates estimates. An option to use the mass loss rates from `SeBa` with the velocities 
 from Kudritzki & Puls is currently available in the `develop` branch as `'seba_puls'`.
 
-[1]: https://ui.adsabs.harvard.edu/abs/2020ApJ...904..192W/abstract
-[2]: https://ui.adsabs.harvard.edu/abs/1992ApJ...401..596L/abstract
-[3]: https://ui.adsabs.harvard.edu/abs/2000ARA%26A..38..613K/abstract
-[4]: https://ui.adsabs.harvard.edu/abs/2000A%26A...362..295V/abstract
+[2]: https://ui.adsabs.harvard.edu/abs/2020ApJ...904..192W/abstract
+[3]: https://ui.adsabs.harvard.edu/abs/1992ApJ...401..596L/abstract
+[4]: https://ui.adsabs.harvard.edu/abs/2000ARA%26A..38..613K/abstract
+[5]: https://ui.adsabs.harvard.edu/abs/2000A%26A...362..295V/abstract
 
 Different options for the wind injection are shown in Figure {numref}`fig-wind-bubbles`
 and described in further detail in this section.

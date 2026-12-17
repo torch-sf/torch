@@ -44,7 +44,7 @@ dust_fuvopac_value = 600.0 # this matches sigDust; 600 cm^2/g (appropriate for a
 dusttoGasRatio = 0.0 #Dust to gas ratio scaled to the solar value; opacities are scaled by this value
 
 # Ionization stuff
-ion_sigmaH = 3.6e-18 #Cross section of H atoms to EUV Photons
+ion_sigmaH = 3.1e-18 #Cross section of H atoms to EUV Photons
 useEUVIonize = .true. # Switch on hydrogen ionization
 useH2Ionize = .false. #I am assuming you don't have H2; this shouldnt matter anyways if the H2_SPEC is not defined. But in case it is keep this off if you don't want H2 ionization
 
