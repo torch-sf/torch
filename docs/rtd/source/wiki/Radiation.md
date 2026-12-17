@@ -10,7 +10,7 @@ band is described [here](Stellar_Feedback_Stellar_atmospheres).
 Although VETTAM is now the default radiation solver as of `torch-v2.3`, it has not yet been used
 in published work. Please note that all Torch papers published until the end of 2026 used the
 radiation solver [Fervent][2]. Both methods are supported, and VETTAM is suggested as
-default because it can significantly speed up simulationis, although at a loss of accuracy.
+default because it can significantly speed up simulations with a large number of massive stars.
 ```
 [1]: https://scixplorer.org/abs/2022MNRAS.512..401M/abstract
 [2]: https://scixplorer.org/abs/2015MNRAS.454..380B/abstract
@@ -18,7 +18,7 @@ default because it can significantly speed up simulationis, although at a loss o
 ## VETTAM
 VETTAM uses a variable Eddington tensor method to calculate the radiation field at each location
 on the FLASH grid with a 2nd-moment closure. It is generally faster than more accurate
-ray-tracing methos (e.g., Fervent) while being more accurate than methods relying on the
+ray-tracing methods (e.g., Fervent) while being more accurate than methods relying on the
 1st-moment closure. The performance of VETTAM is significantly less sensitive to number of
 sources compared to ray-tracing methods; however, its performance depends on the number of 
 gas cells.
@@ -76,7 +76,8 @@ simulations with many stars. The default parameters for Fervent can be found in 
 The walltime per timestep increases very strongly with the number of sources, and can vary
 a lot timestep-to-timestep. Simulations with a large number of sources have sometimes spent
 several hours in a radiation step. For new Torch runs, we recommend using VETTAM, unless the
-run has large numbers of cell but a low number of radiation sources.
+run has large numbers of cells (due to e.g., a high maximum refinement level)
+but a low number of radiation sources.
 ```
 
 ### How is radiation treated in each band?
