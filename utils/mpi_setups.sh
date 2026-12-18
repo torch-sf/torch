@@ -12,12 +12,14 @@ case "$SYSTEM" in
         MPI_ARGS="--mca orte_base_help_aggregate 0"
         ;;
     trillium)
-        MPI_LAUNCHER="mpirun"
-        MPI_ARGS="--mca orte_base_help_aggregate 0"
+        MPI_LAUNCHER="mpiexec"
         export UCX_LOG_LEVEL=FATAL
         ulimit -s unlimited
         export OMP_STACKSIZE=128M
         export OMP_NUM_THREADS=1
+        export UCX_TLS=^ud
+        MPI_ARGS="-x UCX_TLS"
+        
         ;;
     *)
         echo "Unknown system: $SYSTEM"
