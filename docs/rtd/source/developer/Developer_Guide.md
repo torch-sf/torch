@@ -2,6 +2,43 @@
 
 The Torch code is currently available on [GitHub](https://github.com/torch-sf/torch).
 
+## FLASH source version control
+
+Sometimes changes to the Torch version of the FLASH source will delete or move files
+around. These types of changes do not always get caught by the relinking that we do
+in install.sh and users are recommended to occasionally do a fresh install of their
+FLASH source. Examples that are known to cause problems are deleting files or moving
+a file from, e.g., src/flash/source/Simulation/SimulationMain/Cube to another location. 
+Because install.sh will not remove any files, the original files will remain in a
+user's local version of the FLASH source. In the case of files in sub-directories of
+src/flash/source/Simulation/, these files take priority over files in other locations
+so it is likely that a user accidentally uses outdated versions.
+
+To solve issues related to this, it is possible to quickly re-extract the FLASH source
+with 
+```
+./install.sh --extract-flash
+```
+By default, this will create a backup of the 
+current `$FLASH_DIR` and untar FLASH from `$FLASH_DIR/../FLASH4.6.2.tar.gz` (or whatever
+version of FLASH we are currently using). Note that there is an option to specify which
+tar file to use with
+```
+./install.sh --extract-flash --flash-tar path/to/FLASH4.6.2.tar.gz
+```
+
+In order for developers to inform users when they should re-extract their FLASH source,
+`install.sh` will track what version of the FLASH source it is currently working with. 
+This is done via the parameters
+```
+FLASH_VERSION="4.6.2"
+FLASH_TORCH_VERSION="year-month-unique-version-description"
+```
+If a developer makes an update that requires a re-extraction, `FLASH_TORCH_VERSION`
+should be updated to describe this change. Users will then be advised to re-extract
+their FLASH source. Please use a unique, descriptive identifier for this parameter.
+It will be displayed as the reason why the user should update their FLASH source.
+
 
 ## Massive Star Cluster Simulations
 
