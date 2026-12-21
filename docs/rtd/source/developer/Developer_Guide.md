@@ -2,6 +2,48 @@
 
 The Torch code is currently available on [GitHub](https://github.com/torch-sf/torch).
 
+## FLASH source version control
+
+Sometimes changes to the Torch version of the FLASH source will delete or move files
+around. These types of changes do not always get caught by the relinking that we do
+in install.sh and users are recommended to occasionally do a fresh install of their
+FLASH source. Examples that are known to cause problems include deleting files or moving
+a file from, e.g., src/flash/source/Simulation/SimulationMain/Cube to another location. 
+Because install.sh will not remove any files, the original files will remain in a
+user's local version of the FLASH source. In the case of files in sub-directories of
+src/flash/source/Simulation/, these files take priority over files in other locations
+so it is likely that a user accidentally uses outdated versions.
+
+To solve issues related to this, it is possible to quickly re-extract the FLASH source
+from the original tar file (resulting in a clean FLASH directory) with  
+```
+./install.sh --extract-flash
+```
+By default, this will create a backup of the 
+current `$FLASH_DIR` and untar FLASH from `$FLASH_DIR/../FLASH4.6.2.tar.gz` (or whatever
+version of FLASH we are currently using). Note that there is an option to specify which
+tar file to use with
+```
+./install.sh --extract-flash --flash-tar path/to/FLASH4.6.2.tar.gz
+```
+
+In order for developers to inform users when they should re-extract their FLASH source,
+`install.sh` will track what version of the FLASH source is currently installed in the Flash directory,
+and what version the current Torch branch is expecting to use. 
+This is done via the parameters
+```
+FLASH_VERSION="4.6.2"
+FLASH_TORCH_VERSION="year-month-unique-version-description"
+```
+When `install.sh` runs and sets up Torch, it will save the `FLASH_TORCH_VERSION` parameter 
+to a file saved inside FLASH_DIR. Then, every time `install.sh` runs it will compare the value of this
+parameter in the FLASH_DIR to the version set inside `install.sh`. If they don't match, the user
+will be asked to do a clean FLASH install. If a developer makes an update that requires a 
+re-extraction, the `FLASH_TORCH_VERSION` parameter in `install.sh`
+should be updated to describe this change. This ensures that users adopting this update will be advised to re-extract
+their FLASH source. Please use a unique, descriptive identifier for this parameter.
+It will be displayed as the reason why the user should update their FLASH source.
+
 
 ## Massive Star Cluster Simulations
 
