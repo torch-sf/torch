@@ -9,7 +9,7 @@ and binary stars, stellar evolution and feedback, and collisional N-body dynamic
 See our [website][2] for more information or you can find previous publications that 
 use Torch in this [SciX library][18].
 
-The current stable version is [Torch 2.2.4][3].  
+The current stable version is [Torch 2.3.0][3].  
 
 The stable versions of Torch live on the [main][4] branch, and ongoing development
 happens on the [develop][5] branch.
@@ -108,6 +108,7 @@ The Torch code includes contributions by:
 * Simon Portegies Zwart
 * Steven Rieder
 * Alison Sills
+* Ulrich Steinwandel
 * Aaron Tran
 * Lourens Veen
 * Joshua Wall
@@ -128,7 +129,7 @@ Torch also acknowledges the contributions of everyone who helped build FLASH and
 
 [1]: https://www.amusecode.org/
 [2]: https://torch-sf.github.io/
-[3]: https://github.com/torch-sf/torch/releases/tag/torch-v2.2.4
+[3]: https://github.com/torch-sf/torch/releases/tag/torch-v2.3.0
 [4]: https://github.com/torch-sf/torch/tree/main
 [5]: https://github.com/torch-sf/torch/tree/develop
 [6]: https://torch-sf.github.io/docs/manual/Quickstart.html

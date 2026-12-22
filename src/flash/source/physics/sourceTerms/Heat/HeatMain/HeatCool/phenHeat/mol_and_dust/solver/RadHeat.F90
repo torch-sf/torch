@@ -34,7 +34,7 @@
 !!
 
 !#define debug
-#define DEBUG_OVERHEAT
+!#define DEBUG_OVERHEAT
 !#define DEBUG_RADHEAT
 !#define DEBUG_DUST
 !#define DEBUG_STEP
@@ -264,6 +264,8 @@ subroutine RadHeat (blockCount,blockList,dt,time)
 #ifdef PE_HEAT
 ! Get the photoelectric flux from radiation sources. -JW
           Gflux = solnData(PEFL_VAR,i,j,k)
+#elif defined(VETTAM)
+          Gflux = solnData(PEFL_VAR,i,j,k)
 #else
           Gflux = 0.0
 #endif
@@ -416,7 +418,9 @@ subroutine RadHeat (blockCount,blockList,dt,time)
             solnData(TDUS_VAR,i,j,k) = tdust
 
 !clean up heating rate
+#ifdef FERVENT
             solnData(PHHE_VAR,i,j,k) = 0d0
+#endif
 #ifdef PE_HEAT
 ! Clean up fluxes too. - JW
             solnData(PEFL_VAR,i,j,k) = 0d0
@@ -464,20 +468,9 @@ subroutine RadHeat (blockCount,blockList,dt,time)
    call MPI_allReduce(MPI_IN_PLACE, overheated, 1, FLASH_LOGICAL, &
                       MPI_LOR, dr_globalcomm, ierr)
    if (overheated) then
-      if (dr_globalMe .eq. MASTER_PE) then
-        print *, "Writing checkpoint and plot files, hope it helps find what broke!"
-      end if
-      call IO_writeCheckpoint()
-      call IO_writePlotfile(.true.)  ! mark forced
-      ! WEIRD BEHAVIOR: if Driver_abortFlash(...) is wrapped within
-      !
-      !    if (dr_globalMe .eq. MASTER_PE) then
-      !      call Driver_abortFlash("Temp too high at beginning or end of RadHeat loop.")
-      !    end if
-      !
       ! the code stalls in IO_writeCheckpoint(); therefore make sure
       ! all procs call Driver_abortFlash(...).  ! -AT 2019 June 06
-      call Driver_abortFlash("Temp too high at beginning or end of RadHeat loop.")
+      call Driver_abortFlash("Temp too high at beginning or end of RadHeat loop. Aborting with output", .true.)
    endif
 #endif
 

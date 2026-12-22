@@ -1922,11 +1922,10 @@ FUNCTION initialize_code()
   INTEGER :: initialize_code, part_init
   call Driver_initParallel()
   call Driver_initFlash()
-  ! Make sure that when we exit an evolve step, Flash actually only
-  ! evolves to the end time given.
-
+  
+  ! Must shorten last timestep to ensure sync between hydro and gravity.
   call RuntimeParameters_set("dr_shortenLastStepBeforeTMax",.true.)
-  call RuntimeParameters_get("dr_shortenLastStepBeforeTMax",dr_shortenLastStepBeforeTMax)
+
   !call Driver_init()
   restart = .false.
 #if defined(SINK_PART_TYPE) || defined(ACTIVE_PART_TYPE)
@@ -2261,7 +2260,7 @@ if (MyPe .eq. 0) then
 
   do p = 1, localnpf
      id_sorted(p) = int(particles_global(iptag,p),8)
-  enddo
+  end do
 
   call NewQsort_IN(id_sorted, QSindex)
 
@@ -2760,7 +2759,7 @@ integer set_starting_local_tag_numbers, lp
         if (get_ppe(int(allproc_particles(TAG_PART_PROP,lp),8)) .EQ. dr_globalMe) then
            local_tag_number = max(local_tag_number, get_pno(int(allproc_particles(TAG_PART_PROP,lp),8)))
         endif
-    enddo
+    end do
 
 set_starting_local_tag_numbers=0
 END FUNCTION
@@ -3101,7 +3100,6 @@ FUNCTION get_particle_nion(tags,nion,nparts)
   double precision, dimension(nparts) :: nion, tags
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -3174,7 +3172,7 @@ if (MyPe .eq. 0) then
 
   do p = 1, localnpf
      id_sorted(p) = int(particles_global(iptag,p),8)
-  enddo
+  end do
 
   call NewQsort_IN(id_sorted, QSindex)
 
@@ -3218,7 +3216,6 @@ if (MyPe .eq. 0) then
 
 end if
 #endif
-#endif
 get_particle_nion=0
 END FUNCTION
 
@@ -3230,7 +3227,6 @@ FUNCTION get_particle_eion(tags,eion,nparts)
   double precision, dimension(nparts) :: eion, tags
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -3303,7 +3299,7 @@ if (MyPe .eq. 0) then
 
   do p = 1, localnpf
      id_sorted(p) = int(particles_global(iptag,p),8)
-  enddo
+  end do
 
   call NewQsort_IN(id_sorted, QSindex)
 
@@ -3347,7 +3343,6 @@ if (MyPe .eq. 0) then
 
 end if
 #endif
-#endif
 get_particle_eion=0
 END FUNCTION
 
@@ -3358,7 +3353,6 @@ FUNCTION get_particle_sigh(tags,sigh,nparts)
   double precision, dimension(nparts) :: sigh, tags
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -3432,7 +3426,7 @@ if (MyPe .eq. 0) then
 
   do p = 1, localnpf
      id_sorted(p) = int(particles_global(iptag,p),8)
-  enddo
+  end do
 
   call NewQsort_IN(id_sorted, QSindex)
 
@@ -3478,8 +3472,389 @@ end if
 
 #endif
 
-#endif
 get_particle_sigh=0
+END FUNCTION
+
+FUNCTION get_particle_npep(tags,npep,nparts)
+! Get the number of ionizing photons from the particle by tag.
+  integer :: nparts, MyPe
+  integer :: get_particle_npep, i, j, p, oldj, ierr
+  double precision, dimension(nparts) :: npep, tags
+  integer :: type_begin, type_end, type_count
+  integer*8, dimension(:), allocatable :: QSindex, id_sorted
+
+#ifdef bisect
+
+call get_particle_type_bounds(part_type, type_begin, type_end, type_count)
+
+if (type_count .ge. 1) then
+
+! Sort by particle tag. Note that input array should also be
+! ordered by tag number then.
+
+    allocate(QSindex(type_count))
+    allocate(id_sorted(type_count))
+
+    do p = type_begin, type_end
+       id_sorted(p) = int(particles_pointer(iptag,p),8)
+    end do
+
+    if (type_count .eq. 1) then
+        QSindex = 1
+    else
+        call NewQsort_IN(id_sorted, QSindex)
+    endif
+
+    ! Initial lower bound is 1.
+    j = 1
+
+    do i=1, nparts
+
+        oldj = j
+        j = bisect_search(tags(i), j, type_count, type_count, real(id_sorted,8))
+
+        ! If found, set particle attribute accordingly.
+
+        if (j .ne. -1) then
+            npep(i) = particles_pointer(NPEP_PART_PROP, QSindex(j))
+
+        else ! If not found (j=-1), the particle is not on this proc. Skip.
+            j = oldj
+            npep(i) = 0.0
+        end if
+
+    end do
+
+    deallocate(QSindex)
+    deallocate(id_sorted)
+
+else
+
+    npep = 0.0
+
+endif
+
+call MPI_AllReduce(MPI_IN_PLACE, npep, nparts, MPI_DOUBLE_PRECISION, &
+                   MPI_SUM, dr_globalcomm, ierr)
+
+#else
+
+call Driver_getMype(GLOBAL_COMM, MyPe)
+call pt_sinkGatherGlobal()
+
+! I only need one proc to do this.
+
+if (MyPe .eq. 0) then
+
+! Sort by particle tag. Note that input positions should also be
+! ordered by tag number then.
+
+  allocate(QSindex(localnpf))
+  allocate(id_sorted(localnpf))
+
+  do p = 1, localnpf
+     id_sorted(p) = int(particles_global(iptag,p),8)
+  end do
+
+  call NewQsort_IN(id_sorted, QSindex)
+
+
+  ! Are we updating every particle in the simulation?
+
+  if (nparts .eq. localnpf) then
+
+  ! Yes, then lets do them all at once.
+
+    do i=1, localnpf
+
+      npep(i) = particles_global(NPEP_PART_PROP, QSindex(i))
+
+    end do
+
+  else
+
+  ! If not doing them all, have to do it by tag number.
+
+    do j=1, nparts
+
+      do i=1, localnpf
+
+        if (particles_global(iptag,i) .eq. tags(j)) then
+!        if (id_sorted(QSindex(i)) .eq. int(tags(j))) then
+
+          npep(j) = particles_global(NPEP_PART_PROP, i)
+!          mass(j) = particles_global(ipm, QSindex(i))
+
+        end if
+
+      end do
+
+    end do
+
+  end if
+
+  deallocate(QSindex)
+  deallocate(id_sorted)
+
+end if
+#endif
+get_particle_npep=0
+END FUNCTION
+
+FUNCTION get_particle_epep(tags,epep,nparts)
+! Get the energy of ionizing photons OVER 13.6 eV
+! (how much actually heats the gas) from the particle by tag.
+  integer :: nparts, MyPe
+  integer :: get_particle_epep, i, j, p, oldj, ierr
+  double precision, dimension(nparts) :: epep, tags
+  integer :: type_begin, type_end, type_count
+  integer*8, dimension(:), allocatable :: QSindex, id_sorted
+
+#ifdef bisect
+
+call get_particle_type_bounds(part_type, type_begin, type_end, type_count)
+
+if (type_count .ge. 1) then
+
+! Sort by particle tag. Note that input array should also be
+! ordered by tag number then.
+
+    allocate(QSindex(type_count))
+    allocate(id_sorted(type_count))
+
+    do p = type_begin, type_end
+       id_sorted(p) = int(particles_pointer(iptag,p),8)
+    end do
+
+    if (type_count .eq. 1) then
+        QSindex = 1
+    else
+        call NewQsort_IN(id_sorted, QSindex)
+    endif
+
+    ! Initial lower bound is 1.
+    j = 1
+
+    do i=1, nparts
+
+        oldj = j
+        j = bisect_search(tags(i), j, type_count, type_count, real(id_sorted,8))
+
+        ! If found, set particle attribute accordingly.
+
+        if (j .ne. -1) then
+            epep(i) = particles_pointer(EPEP_PART_PROP, QSindex(j))
+
+        else ! If not found (j=-1), the particle is not on this proc. Skip.
+            j = oldj
+            epep(i) = 0.0
+        end if
+
+    end do
+
+    deallocate(QSindex)
+    deallocate(id_sorted)
+
+else
+
+    epep = 0.0
+
+endif
+
+call MPI_AllReduce(MPI_IN_PLACE, epep, nparts, MPI_DOUBLE_PRECISION, &
+                   MPI_SUM, dr_globalcomm, ierr)
+
+#else
+
+call Driver_getMype(GLOBAL_COMM, MyPe)
+call pt_sinkGatherGlobal()
+
+! I only need one proc to do this.
+
+if (MyPe .eq. 0) then
+
+! Sort by particle tag. Note that input positions should also be
+! ordered by tag number then.
+
+  allocate(QSindex(localnpf))
+  allocate(id_sorted(localnpf))
+
+  do p = 1, localnpf
+     id_sorted(p) = int(particles_global(iptag,p),8)
+  end do
+
+  call NewQsort_IN(id_sorted, QSindex)
+
+
+  ! Are we updating every particle in the simulation?
+
+  if (nparts .eq. localnpf) then
+
+  ! Yes, then lets do them all at once.
+
+    do i=1, localnpf
+
+      epep(i) = particles_global(EPEP_PART_PROP, QSindex(i))
+
+    end do
+
+  else
+
+  ! If not doing them all, have to do it by tag number.
+
+    do j=1, nparts
+
+      do i=1, localnpf
+
+        if (particles_global(iptag,i) .eq. tags(j)) then
+!        if (id_sorted(QSindex(i)) .eq. int(tags(j))) then
+
+          epep(j) = particles_global(EPEP_PART_PROP, i)
+!          mass(j) = particles_global(ipm, QSindex(i))
+
+        end if
+
+      end do
+
+    end do
+
+  end if
+
+  deallocate(QSindex)
+  deallocate(id_sorted)
+
+end if
+#endif
+get_particle_epep=0
+END FUNCTION
+
+FUNCTION get_particle_sigd(tags,sigd,nparts)
+! Get the Lyman cross section of ionizing photons from the particle by tag.
+  integer :: nparts, MyPe
+  integer :: get_particle_sigd, i, j, p, oldj, ierr
+  double precision, dimension(nparts) :: sigd, tags
+  integer :: type_begin, type_end, type_count
+  integer*8, dimension(:), allocatable :: QSindex, id_sorted
+
+#ifdef bisect
+
+call get_particle_type_bounds(part_type, type_begin, type_end, type_count)
+
+if (type_count .ge. 1) then
+
+! Sort by particle tag. Note that input array should also be
+! ordered by tag number then.
+
+    allocate(QSindex(type_count))
+    allocate(id_sorted(type_count))
+
+    do p = type_begin, type_end
+       id_sorted(p) = int(particles_pointer(iptag,p),8)
+    end do
+
+    if (type_count .eq. 1) then
+        QSindex = 1
+    else
+        call NewQsort_IN(id_sorted, QSindex)
+    endif
+
+    ! Initial lower bound is 1.
+    j = 1
+
+    do i=1, nparts
+
+        oldj = j
+        j = bisect_search(tags(i), j, type_count, type_count, real(id_sorted,8))
+
+        ! If found, set particle attribute accordingly.
+
+        if (j .ne. -1) then
+            sigd(i) = particles_pointer(SPEP_PART_PROP, QSindex(j))
+            !print*, "Set a local particle attrib on proc ", dr_globalMe
+        else ! If not found (j=-1), the particle is not on this proc. Skip.
+            j = oldj
+            sigd(i) = 0.0
+        end if
+
+    end do
+
+    deallocate(QSindex)
+    deallocate(id_sorted)
+
+else
+
+    sigd = 0.0
+
+endif
+
+call MPI_AllReduce(MPI_IN_PLACE, sigd, nparts, MPI_DOUBLE_PRECISION, &
+                   MPI_SUM, dr_globalcomm, ierr)
+
+#else
+
+
+call Driver_getMype(GLOBAL_COMM, MyPe)
+call pt_sinkGatherGlobal()
+
+! I only need one proc to do this.
+
+if (MyPe .eq. 0) then
+
+! Sort by particle tag. Note that input positions should also be
+! ordered by tag number then.
+
+  allocate(QSindex(localnpf))
+  allocate(id_sorted(localnpf))
+
+  do p = 1, localnpf
+     id_sorted(p) = int(particles_global(iptag,p),8)
+  end do
+
+  call NewQsort_IN(id_sorted, QSindex)
+
+
+  ! Are we updating every particle in the simulation?
+
+  if (nparts .eq. localnpf) then
+
+  ! Yes, then lets do them all at once.
+
+    do i=1, localnpf
+
+      sigd(i) = particles_global(SPEP_PART_PROP, QSindex(i))
+
+    end do
+
+  else
+
+  ! If not doing them all, have to do it by tag number.
+
+    do j=1, nparts
+
+      do i=1, localnpf
+
+        if (particles_global(iptag,i) .eq. tags(j)) then
+!        if (id_sorted(QSindex(i)) .eq. int(tags(j))) then
+
+          sigd(j) = particles_global(SPEP_PART_PROP, i)
+!          mass(j) = particles_global(ipm, QSindex(i))
+
+        end if
+
+      end do
+
+    end do
+
+  end if
+
+  deallocate(QSindex)
+  deallocate(id_sorted)
+
+end if
+
+#endif
+
+get_particle_sigd=0
 END FUNCTION
 
 FUNCTION get_particle_rel_mass(tags,rel_mass,nparts)
@@ -3489,7 +3864,6 @@ FUNCTION get_particle_rel_mass(tags,rel_mass,nparts)
   double precision, dimension(nparts) :: rel_mass, tags
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -3563,7 +3937,7 @@ if (MyPe .eq. 0) then
 
   do p = 1, localnpf
      id_sorted(p) = int(particles_global(iptag,p),8)
-  enddo
+  end do
 
   call NewQsort_IN(id_sorted, QSindex)
 
@@ -3609,7 +3983,6 @@ end if
 
 #endif
 
-#endif
 get_particle_rel_mass=0
 END FUNCTION
 
@@ -3626,7 +3999,6 @@ FUNCTION get_particle_rel_age(tags,rel_age,nparts)
   double precision, dimension(nparts) :: rel_age, tags
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -3700,7 +4072,7 @@ if (MyPe .eq. 0) then
 
   do p = 1, localnpf
      id_sorted(p) = int(particles_global(iptag,p),8)
-  enddo
+  end do
 
   call NewQsort_IN(id_sorted, QSindex)
 
@@ -3746,7 +4118,6 @@ end if
 
 #endif
 
-#endif
 get_particle_rel_age=0
 END FUNCTION
 
@@ -3759,7 +4130,6 @@ FUNCTION get_particle_corem(tags,corem,nparts)
   double precision, dimension(nparts) :: corem, tags
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -3833,7 +4203,7 @@ if (MyPe .eq. 0) then
 
   do p = 1, localnpf
      id_sorted(p) = int(particles_global(iptag,p),8)
-  enddo
+  end do
 
   call NewQsort_IN(id_sorted, QSindex)
 
@@ -3879,7 +4249,6 @@ end if
 
 #endif
 
-#endif
 get_particle_corem=0
 END FUNCTION
 
@@ -3892,7 +4261,6 @@ FUNCTION get_particle_co_corem(tags,co_corem,nparts)
   double precision, dimension(nparts) :: co_corem, tags
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -3966,7 +4334,7 @@ if (MyPe .eq. 0) then
 
   do p = 1, localnpf
      id_sorted(p) = int(particles_global(iptag,p),8)
-  enddo
+  end do
 
   call NewQsort_IN(id_sorted, QSindex)
 
@@ -4012,7 +4380,6 @@ end if
 
 #endif
 
-#endif
 get_particle_co_corem=0
 END FUNCTION
 
@@ -4024,7 +4391,6 @@ FUNCTION get_particle_stype(tags,stype,nparts)
   double precision, dimension(nparts) :: stype, tags
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -4098,7 +4464,7 @@ if (MyPe .eq. 0) then
 
   do p = 1, localnpf
      id_sorted(p) = int(particles_global(iptag,p),8)
-  enddo
+  end do
 
   call NewQsort_IN(id_sorted, QSindex)
 
@@ -4144,7 +4510,6 @@ end if
 
 #endif
 
-#endif
 get_particle_stype=0
 END FUNCTION
 
@@ -4156,7 +4521,6 @@ FUNCTION get_particle_radius(tags,radius,nparts)
   double precision, dimension(nparts) :: radius, tags
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -4230,7 +4594,7 @@ if (MyPe .eq. 0) then
 
   do p = 1, localnpf
      id_sorted(p) = int(particles_global(iptag,p),8)
-  enddo
+  end do
 
   call NewQsort_IN(id_sorted, QSindex)
 
@@ -4276,7 +4640,6 @@ end if
 
 #endif
 
-#endif
 get_particle_radius=0
 END FUNCTION
 
@@ -4488,7 +4851,7 @@ allocate(id_sorted(localnpf))
 
 do p = 1, localnpf
    id_sorted(p) = int(particles_global(iptag,p),8)
-enddo
+end do
 
 call NewQsort_IN(id_sorted, QSindex)
 
@@ -4742,7 +5105,7 @@ allocate(id_sorted(localnpf))
 
 do p = 1, localnpf
    id_sorted(p) = int(particles_global(iptag,p),8)
-enddo
+end do
 
 call NewQsort_IN(id_sorted, QSindex)
 
@@ -4815,7 +5178,6 @@ FUNCTION set_particle_nion(tags, nion, nparts)
   integer*8 :: local_tag
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -4935,7 +5297,6 @@ end do
 deallocate(QSindex)
 deallocate(id_sorted)
 #endif
-#endif
 
 set_particle_nion=0
 !stop
@@ -4956,7 +5317,6 @@ FUNCTION set_particle_eion(tags, eion, nparts)
   integer :: set_particle_eion, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -5076,7 +5436,6 @@ do i=1, localnp
 end do
 deallocate(QSindex)
 deallocate(id_sorted)
-#endif
 
 #endif
 
@@ -5092,7 +5451,6 @@ FUNCTION set_particle_sigh(tags, sigh, nparts)
   integer :: set_particle_sigh, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -5214,23 +5572,20 @@ deallocate(QSindex)
 deallocate(id_sorted)
 #endif
 
-#endif
 
 set_particle_sigh=0
 END FUNCTION
 
 
-FUNCTION set_particle_npep(tags, nion, nparts)
+FUNCTION set_particle_npep(tags, npep, nparts)
 ! Set the particle's number of photoelectric photons by tag number.
   integer :: nparts
-  double precision :: nion(nparts), tags(nparts)
+  double precision :: npep(nparts), tags(nparts)
   integer :: set_particle_npep, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
 ! Are we using radiation?
-#ifdef FERVENT
 ! Are we using photoelectric heating?
-#ifdef PE_HEAT
 #ifdef bisect
 
 call get_particle_type_bounds(part_type, type_begin, type_end, type_count)
@@ -5264,7 +5619,7 @@ if (type_count .ge. 1) then
     ! If found, set particle attribute accordingly.
 
     if (j .ne. -1) then
-        particles_pointer(NPEP_PART_PROP, QSindex(j)) = nion(i)
+        particles_pointer(NPEP_PART_PROP, QSindex(j)) = npep(i)
         !print*, "Set a local particle attrib on proc ", dr_globalMe
     else ! If not found (j=-1), the particle is not on this proc. Skip.
         j = oldj
@@ -5300,7 +5655,7 @@ if (nparts .eq. localnpf) then
 
   do i=1, localnpf
 
-    particles_global(NPEP_PART_PROP, QSindex(i)) = nion(i)
+    particles_global(NPEP_PART_PROP, QSindex(i)) = npep(i)
 
   end do
 
@@ -5324,7 +5679,7 @@ else
 !        print*, "tags and submitted mass", tags(j), mass(j), myProc
 
         !particles_global(ipm, QSindex(i)) = mass(j)
-        particles_global(NPEP_PART_PROP, i) = nion(j)
+        particles_global(NPEP_PART_PROP, i) = npep(j)
 !        print*, particles_global(ipm, i)
 
        end if
@@ -5349,27 +5704,23 @@ do i=1, localnp
 end do
 deallocate(QSindex)
 deallocate(id_sorted)
-#endif
 
-#endif
 #endif
 
 set_particle_npep=0
 
 END FUNCTION
 
-FUNCTION set_particle_epep(tags, eion, nparts)
+FUNCTION set_particle_epep(tags, epep, nparts)
 ! Set the particle's average energy of photoelectric photons from 5.6-13.6 eV
 ! (the energy heating the gas) by tag number.
   integer :: nparts
-  double precision :: eion(nparts), tags(nparts)
+  double precision :: epep(nparts), tags(nparts)
   integer :: set_particle_epep, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
 ! Are we using radiation?
-#ifdef FERVENT
 ! Are we using photoelectric heating?
-#ifdef PE_HEAT
 #ifdef bisect
 
 call get_particle_type_bounds(part_type, type_begin, type_end, type_count)
@@ -5403,7 +5754,7 @@ if (type_count .ge. 1) then
     ! If found, set particle attribute accordingly.
 
         if (j .ne. -1) then
-            particles_pointer(EPEP_PART_PROP, QSindex(j)) = eion(i)
+            particles_pointer(EPEP_PART_PROP, QSindex(j)) = epep(i)
         !print*, "Set a local particle attrib on proc ", dr_globalMe
         else ! If not found (j=-1), the particle is not on this proc. Skip.
             j = oldj
@@ -5439,7 +5790,7 @@ if (nparts .eq. localnpf) then
 
   do i=1, localnpf
 
-    particles_global(EPEP_PART_PROP, QSindex(i)) = eion(i)
+    particles_global(EPEP_PART_PROP, QSindex(i)) = epep(i)
 
   end do
 
@@ -5463,7 +5814,7 @@ else
 !        print*, "tags and submitted mass", tags(j), mass(j), myProc
 
         !particles_global(ipm, QSindex(i)) = mass(j)
-        particles_global(EPEP_PART_PROP, i) = eion(j)
+        particles_global(EPEP_PART_PROP, i) = epep(j)
 !        print*, particles_global(ipm, i)
 
        end if
@@ -5490,24 +5841,20 @@ deallocate(QSindex)
 deallocate(id_sorted)
 #endif
 
-#endif
-#endif
 
 set_particle_epep=0
 
 END FUNCTION
 
-FUNCTION set_particle_sigd(tags, sigh, nparts)
+FUNCTION set_particle_sigd(tags, sigd, nparts)
 ! Set the particle's Lyman cross section for dust for photoelectric photons by tag number.
   integer :: nparts
-  double precision :: sigh(nparts), tags(nparts)
+  double precision :: sigd(nparts), tags(nparts)
   integer :: set_particle_sigd, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
 ! Are we using radiation?
-#ifdef FERVENT
 ! Are we using photoelectric heating?
-#ifdef PE_HEAT
 #ifdef bisect
 
 call get_particle_type_bounds(part_type, type_begin, type_end, type_count)
@@ -5541,7 +5888,7 @@ if (type_count .ge. 1) then
     ! If found, set particle attribute accordingly.
 
         if (j .ne. -1) then
-            particles_pointer(SPEP_PART_PROP, QSindex(j)) = sigh(i)
+            particles_pointer(SPEP_PART_PROP, QSindex(j)) = sigd(i)
         !print*, "Set a local particle attrib on proc ", dr_globalMe
         else ! If not found (j=-1), the particle is not on this proc. Skip.
             j = oldj
@@ -5577,7 +5924,7 @@ if (nparts .eq. localnpf) then
 
   do i=1, localnpf
 
-    particles_global(SPEP_PART_PROP, QSindex(i)) = sigh(i)
+    particles_global(SPEP_PART_PROP, QSindex(i)) = sigd(i)
 
   end do
 
@@ -5601,7 +5948,7 @@ else
 !        print*, "tags and submitted mass", tags(j), mass(j), myProc
 
         !particles_global(ipm, QSindex(i)) = mass(j)
-        particles_global(SPEP_PART_PROP, i) = sigh(j)
+        particles_global(SPEP_PART_PROP, i) = sigd(j)
 !        print*, particles_global(ipm, i)
 
        end if
@@ -5628,8 +5975,6 @@ deallocate(QSindex)
 deallocate(id_sorted)
 #endif
 
-#endif
-#endif
 
 set_particle_sigd=0
 
@@ -5642,7 +5987,6 @@ FUNCTION set_particle_rel_mass(tags, rel_mass, nparts)
   integer :: set_particle_rel_mass, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -5764,7 +6108,6 @@ deallocate(QSindex)
 deallocate(id_sorted)
 #endif
 
-#endif
 
 set_particle_rel_mass=0
 END FUNCTION
@@ -5778,7 +6121,6 @@ FUNCTION set_particle_rel_age(tags, rel_age, nparts)
   integer :: set_particle_rel_age, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -5900,7 +6242,6 @@ deallocate(QSindex)
 deallocate(id_sorted)
 #endif
 
-#endif
 
 set_particle_rel_age=0
 END FUNCTION
@@ -5914,7 +6255,6 @@ FUNCTION set_particle_corem(tags, corem, nparts)
   integer :: set_particle_corem, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -6036,7 +6376,6 @@ deallocate(QSindex)
 deallocate(id_sorted)
 #endif
 
-#endif
 
 set_particle_corem=0
 END FUNCTION
@@ -6049,7 +6388,6 @@ FUNCTION set_particle_co_corem(tags, co_corem, nparts)
   integer :: set_particle_co_corem, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -6171,7 +6509,6 @@ deallocate(QSindex)
 deallocate(id_sorted)
 #endif
 
-#endif
 
 set_particle_co_corem=0
 END FUNCTION
@@ -6184,7 +6521,6 @@ FUNCTION set_particle_stype(tags, stype, nparts)
   integer :: set_particle_stype, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -6306,7 +6642,6 @@ deallocate(QSindex)
 deallocate(id_sorted)
 #endif
 
-#endif
 
 set_particle_stype=0
 END FUNCTION
@@ -6318,7 +6653,6 @@ FUNCTION set_particle_radius(tags, radius, nparts)
   integer :: set_particle_radius, i, p, j, myProc, local_index, local_tag, oldj
   integer :: type_begin, type_end, type_count
   integer*8, dimension(:), allocatable :: QSindex, id_sorted
-#ifdef FERVENT
 
 #ifdef bisect
 
@@ -6440,7 +6774,6 @@ deallocate(QSindex)
 deallocate(id_sorted)
 #endif
 
-#endif
 
 set_particle_radius=0
 END FUNCTION
@@ -6852,9 +7185,6 @@ END FUNCTION
 !  integer :: set_particle_prop, i, p, j, oldj
 !  integer*8, dimension(:), allocatable :: QSindex, id_sorted
 
-!! Are we using radiation?
-!!#ifdef FERVENT
-
 !!#define bisect_test
 
 !!#ifdef bisect
@@ -7206,7 +7536,7 @@ allocate(id_sorted(nparts))
 
 !  do p = 1, localnpf
 !     id_sorted(p) = int(particles_global(iptag,p),8)
-!  enddo
+!  end do
 
   call NewQsort_IN(new_tags_array, QSindex)
 
@@ -7427,7 +7757,7 @@ allocate(id_sorted(nparts))
 
 !  do p = 1, localnpf
 !     id_sorted(p) = int(particles_global(iptag,p),8)
-!  enddo
+!  end do
 
   call NewQsort_IN(new_tags_array, QSindex)
 
